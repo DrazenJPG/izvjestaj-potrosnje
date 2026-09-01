@@ -135,15 +135,16 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
               <div class="fw-semibold mb-2">Ulazni fajlovi</div>
               <div class="d-grid gap-2">
                 <button class="btn btn-outline-primary btn-sm" type="button" onclick="document.getElementById('fi1').click()">
-                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj Format A
+                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj fajl 1 (ENEL ili iComet)
                 </button>
                 <button class="btn btn-outline-warning btn-sm" type="button" onclick="document.getElementById('fi2').click()">
-                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj Format B
+                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj fajl 2 (drugi registar / izvod ili iComet)
                 </button>
                 <button class="btn btn-outline-secondary btn-sm" type="button" onclick="document.getElementById('fiProfile').click()">
                   <i class="bi bi-database-add me-1"></i>Učitaj profil JSON
                 </button>
               </div>
+              <div class="form-text mt-1">Format se prepoznaje automatski: ENEL (vrijeme + energija, dvije kolone) ili iComet/ST402D (A+, A-, R+, R-, status).</div>
             </div>
           </div>
           <div class="col-md-6">
@@ -170,7 +171,7 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
             <div class="d-flex justify-content-md-end justify-content-start mb-2">
               <div class="form-check form-switch scope-switch m-0">
                 <input class="form-check-input" type="checkbox" id="chkExport" onchange="onExportToggle()">
-                <label class="form-check-label small" for="chkExport">Fajl B je registar izvoza (predaja energije, –A)</label>
+                <label class="form-check-label small" for="chkExport">Drugi fajl je registar izvoza (predaja energije, –A)</label>
               </div>
             </div>
             <div class="d-flex flex-wrap gap-2 justify-content-md-end">
@@ -212,6 +213,30 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
     </button>
   </div>
 
+  <div class="card-box report-panel mb-4">
+    <div class="section-hd"><i class="bi bi-info-circle text-primary"></i>Način obračuna potrošača</div>
+    <div class="section-sub">Primijenjeni model: <strong>direktno mjerenje na niskom naponu</strong> (bez mjernog transformatora) – isti obračunski model kao u kalkulatoru iz foldera <code>proracun</code>.</div>
+    <p class="mb-2" style="font-size:.85rem">
+      Direktni potrošač na niskom naponu obračunava se preko aktivne energije po višoj (VT) i nižoj (NT) tarifi, fiksnog i angažovanog dijela mrežnog kapaciteta, gubitaka u mreži i naknade za podsticanje OIE iznad praga od 300&nbsp;kWh mjesečno. Procjena troška u ovom izvještaju koristi iste jedinične cijene, uz standardnu vremensku podjelu VT 07–23h / NT 23–07h.
+    </p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0" style="font-size:.8rem">
+        <thead><tr><th>Stavka</th><th class="text-end">Cijena</th></tr></thead>
+        <tbody>
+          <tr><td>Aktivna energija VT</td><td class="text-end">0.052424 EUR/kWh</td></tr>
+          <tr><td>Aktivna energija NT</td><td class="text-end">0.026212 EUR/kWh</td></tr>
+          <tr><td>Angažovanje mrežnog kapaciteta VT</td><td class="text-end">0.039178 EUR/kWh</td></tr>
+          <tr><td>Angažovanje mrežnog kapaciteta NT</td><td class="text-end">0.019589 EUR/kWh</td></tr>
+          <tr><td>Gubici u mreži VT</td><td class="text-end">0.019130 EUR/kWh</td></tr>
+          <tr><td>Gubici u mreži NT</td><td class="text-end">0.009565 EUR/kWh</td></tr>
+          <tr><td>Fiksni dio mrežnog kapaciteta</td><td class="text-end">1.3832 EUR/mjesec</td></tr>
+          <tr><td>Naknada za podsticanje OIE iznad 300 kWh</td><td class="text-end">0.00473 EUR/kWh</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <small class="text-muted d-block mt-2">Napomena: procjena ne uključuje fiksni mjesečni dio kapaciteta niti tačan raspored praznika/vikenda za NT te služi kao okvirna projekcija — obavezujući obračun se radi u kalkulatoru (dugme „Obračun potrošnje").</small>
+  </div>
+
   <div class="card-box toolbar-card mb-4 no-print">
     <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
       <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -220,6 +245,9 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
         <small class="text-muted" id="billingCoverageLabel">Pokriće podataka: –</small>
       </div>
       <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-success btn-sm" href="proracun/index.html" target="_blank" rel="noopener">
+          <i class="bi bi-calculator me-1"></i>Obračun potrošnje
+        </a>
         <button class="btn btn-outline-secondary btn-sm" type="button" onclick="openProfileManager()">
           <i class="bi bi-folder2-open me-1"></i>Profili i unos
         </button>
@@ -301,8 +329,17 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
 
     <!-- Daily chart -->
     <div class="card-box mb-4">
-      <div class="section-hd"><i class="bi bi-bar-chart-fill text-primary"></i>Dnevna potrošnja električne energije (kWh)</div>
-      <div class="section-sub">Svaka kolona = ukupna energija potrošena u jednom danu. 1 kWh ≈ sat rada na električnom grijanju 1&nbsp;kW.</div>
+      <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+        <div>
+          <div class="section-hd"><i class="bi bi-bar-chart-fill text-primary"></i>Dnevna potrošnja električne energije (kWh)</div>
+          <div class="section-sub mb-0">Svaka kolona = ukupna energija potrošena u jednom danu. 1 kWh ≈ sat rada na električnom grijanju 1&nbsp;kW.</div>
+        </div>
+        <div class="text-end no-print">
+          <div class="small text-muted" title="Procjena po tarifi direktnog mjerenja NN (VT 07-23h / NT 23-07h), uklj. PDV 21%">Procjena troška (NN tarifa, sa PDV)</div>
+          <div class="fw-bold text-primary" id="dailyCostEstimate">0.00 EUR/dan</div>
+          <div class="small text-muted" id="periodCostEstimate">za cijeli period: 0.00 EUR</div>
+        </div>
+      </div>
       <div style="position:relative;height:240px"><canvas id="cDaily"></canvas></div>
     </div>
 
@@ -354,6 +391,7 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
             <th class="text-end">Vršna snaga<br><small class="fw-normal">(kW)</small></th>
             <th class="text-end">Prosj. snaga<br><small class="fw-normal">(kW)</small></th>
             <th class="text-end">Br. mjer.</th>
+            <th class="text-end">Procjena troška<br><small class="fw-normal">(EUR)</small></th>
             <th>Format</th><th>Nivo</th>
           </tr></thead>
           <tbody id="tblBody"></tbody>
@@ -372,9 +410,20 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap no-print">
           <select class="form-select form-select-sm" id="profSrc" onchange="renderProfile()" style="width:180px">
-            <option value="1">Format A (EPCG, Wh)</option>
-            <option value="2">Format B (ST402D / izvoz)</option>
+            <option value="1">Fajl 1 (ENEL, Wh)</option>
+            <option value="2">Fajl 2 (iComet / ST402D)</option>
           </select>
+          <select class="form-select form-select-sm" id="profRange" onchange="onProfileRangeChange()" style="width:130px">
+            <option value="day">Dan</option>
+            <option value="7">Sedmica (7 dana)</option>
+            <option value="30">Mjesec (30 dana)</option>
+            <option value="custom">Prilagođeno...</option>
+          </select>
+          <span id="profCustomRange" class="d-none align-items-center gap-1">
+            <input type="date" class="form-control form-control-sm" id="profStart" onchange="renderProfile()" style="width:135px">
+            <span class="text-muted small">–</span>
+            <input type="date" class="form-control form-control-sm" id="profEnd" onchange="renderProfile()" style="width:135px">
+          </span>
           <button class="btn btn-sm btn-outline-secondary" onclick="shiftProfileDay(-1)"><i class="bi bi-chevron-left"></i></button>
           <input type="date" class="form-control form-control-sm" id="profDate" onchange="renderProfile()" style="width:150px">
           <button class="btn btn-sm btn-outline-secondary" onclick="shiftProfileDay(1)"><i class="bi bi-chevron-right"></i></button>
@@ -425,6 +474,7 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
             <th class="text-end">Snaga (kW)</th>
             <th class="text-end">Energija (kWh)</th>
             <th>Opterećenje</th>
+            <th>Status</th>
           </tr></thead>
           <tbody id="profTbl"></tbody>
         </table>
@@ -510,7 +560,7 @@ function processFile(file, n){
       if(!parsed||!parsed.length){ alert('Ne mogu pročitati podatke. Provjerite format fajla.'); return; }
 
       if(n===1) raw1=parsed; else raw2=parsed;
-      FILE_META[n] = { name:file.name, records:parsed.length, loadedAt:new Date().toISOString(), source:'excel' };
+      FILE_META[n] = { name:file.name, records:parsed.length, loadedAt:new Date().toISOString(), source:'excel', format:fmt };
       markLoaded(n, file.name, parsed);
       syncBillingMonthToData();
       updateProfileSummary();
@@ -527,6 +577,7 @@ function detectFormat(rows){
   if(r0.length>=3 && typeof r0[1]==='string') return 'ST402D'; // status column
   return 'EPCG';
 }
+function formatLabel(fmt){ return fmt==='ST402D' ? 'iComet / ST402D' : 'ENEL (dvokolonski)'; }
 
 function markLoaded(n, name, data){
   FILE_META[n] = {
@@ -561,12 +612,61 @@ function parseTimeEPCG(v){
   }
   return null;
 }
+function normalizeFieldName(v){
+  return String(v ?? '').trim().toLowerCase().replace(/[^a-z0-9+\-_/ ]+/g,' ');
+}
+function findColumnIndex(headers, patterns){
+  for (let i = 0; i < headers.length; i++) {
+    const h = normalizeFieldName(headers[i]);
+    if (patterns.some(p => h.includes(p))) return i;
+  }
+  return -1;
+}
+function parseNumericCell(v){
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  const s = String(v).trim().replace(/\s+/g, '').replace(',', '.').replace(/[^0-9.+\-]/g, '');
+  if (!s || s === '-' || s === '+') return 0;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+}
 function parseST402D(rows){
-  const start = (rows[0]&&typeof rows[0][0]==='string'&&rows[0][0].toLowerCase().includes('time')) ? 1 : 0;
-  return rows.slice(start).filter(r=>r&&r.length>=3&&r[0]!=null).map(r=>{
-    const t=parseTimeST402D(r[0]); const p=+r[2];
-    if(!t||isNaN(p)) return null;
-    return {time:t, power_W:p, export_W:+(r[3]||0), reactive_import:+(r[4]||0), reactive_export:+(r[5]||0)};
+  const headerRows = rows.filter(r => r && r.some(v => typeof v === 'string' && /time|vrijeme|datum|date|a\+|a-|r\+|r-|status|smer/i.test(String(v))));
+  const headers = (headerRows[0] || []).map(v => String(v ?? ''));
+  const idxTime = findColumnIndex(headers, ['time', 'vrijeme', 'datum', 'date']);
+  const idxAPlus = findColumnIndex(headers, ['a+','a +','active import','import active','a import','kwh in','import']);
+  const idxAMinus = findColumnIndex(headers, ['a-','a -','active export','export active','a export','kwh out','export']);
+  const idxRPlus = findColumnIndex(headers, ['r+','r +','reactive import','import reactive','r import']);
+  const idxRMinus = findColumnIndex(headers, ['r-','r -','reactive export','export reactive','r export']);
+  const idxStatus = findColumnIndex(headers, ['status','smer','direction','state']);
+
+  const start = (rows[0] && typeof rows[0][0] === 'string' && rows[0][0].toLowerCase().includes('time')) ? 1 : 0;
+
+  return rows.slice(start).filter(r => r && r.length >= 3 && r[0] != null).map(r => {
+    const row = Array.isArray(r) ? r : [];
+    const t = parseTimeST402D(row[idxTime >= 0 ? idxTime : 0]);
+    const valAPlus = parseNumericCell(row[idxAPlus >= 0 ? idxAPlus : 2]);
+    const valAMinus = parseNumericCell(row[idxAMinus >= 0 ? idxAMinus : 3]);
+    const valRPlus = parseNumericCell(row[idxRPlus >= 0 ? idxRPlus : 4]);
+    const valRMinus = parseNumericCell(row[idxRMinus >= 0 ? idxRMinus : 5]);
+    const status = idxStatus >= 0 ? String(row[idxStatus] ?? '').trim() : '';
+    const power_W = Math.abs(valAPlus > 0 ? valAPlus : valAMinus > 0 ? valAMinus : (valAPlus || valAMinus || 0));
+
+    if (!t || (power_W === 0 && !status && valRPlus === 0 && valRMinus === 0)) return null;
+
+    return {
+      time: t,
+      power_W: power_W,
+      net_W: valAPlus - valAMinus,
+      active_import: valAPlus,
+      active_export: valAMinus,
+      reactive_import: valRPlus,
+      reactive_export: valRMinus,
+      status: status || (valAMinus > 0 ? 'izvoz' : 'uvoz'),
+      export_W: valAMinus,
+      reactive_import_total: valRPlus,
+      reactive_export_total: valRMinus
+    };
   }).filter(Boolean);
 }
 function parseTimeST402D(v){
@@ -589,6 +689,36 @@ function k2d(k){ const[y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d)
 function r2(n){ return Math.round(n*100)/100; }
 function r3(n){ return Math.round(n*1000)/1000; }
 function fmtNum(n){ return n.toLocaleString('sr-Latn',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+/* ── NN TARIFA (direktno mjerenje na niskom naponu) – kopirano iz proracun/index.html ── */
+const VAT_RATE = 0.21;
+const NN_TARIFF = {
+  activeVT: 0.052424, activeNT: 0.026212,
+  capacityVT: 0.039178, capacityNT: 0.019589,
+  lossesVT: 0.01913, lossesNT: 0.009565,
+  oieThreshold: 300, oieAboveThreshold: 0.00473
+};
+function tariffRateForHour(h){
+  const isVT = h>=7 && h<23;
+  return isVT
+    ? NN_TARIFF.activeVT + NN_TARIFF.capacityVT + NN_TARIFF.lossesVT
+    : NN_TARIFF.activeNT + NN_TARIFF.capacityNT + NN_TARIFF.lossesNT;
+}
+function estimateCostForData(data){
+  const perDay = {};
+  let totalActive = 0;
+  for(const d of (data||[])){
+    const kWh = (d.power_W||0)*0.25/1000;
+    const rate = tariffRateForHour(d.time.getHours());
+    const key = fdk(d.time);
+    perDay[key] = (perDay[key]||0) + kWh*rate;
+    totalActive += kWh;
+  }
+  let total = Object.values(perDay).reduce((a,b)=>a+b,0);
+  const oieAbove = Math.max(totalActive - NN_TARIFF.oieThreshold, 0) * NN_TARIFF.oieAboveThreshold;
+  total += oieAbove;
+  return { perDay, total, totalWithVat: total*(1+VAT_RATE), totalActive };
+}
 
 function monthValueFromDate(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; }
 function monthBounds(monthValue){
@@ -648,8 +778,8 @@ function updateActionButtons(){
 }
 function updateProfileSummary(){
   const chunks = [];
-  if(FILE_META[1]) chunks.push(`<div><strong>Format A:</strong> ${FILE_META[1].name} <span class="text-muted">(${FILE_META[1].records} mjerenja)</span></div>`);
-  if(FILE_META[2]) chunks.push(`<div><strong>Format B:</strong> ${FILE_META[2].name} <span class="text-muted">(${FILE_META[2].records} mjerenja)</span></div>`);
+  if(FILE_META[1]) chunks.push(`<div><strong>Fajl 1:</strong> ${FILE_META[1].name} <span class="text-muted">(${FILE_META[1].records} mjerenja, ${formatLabel(FILE_META[1].format)})</span></div>`);
+  if(FILE_META[2]) chunks.push(`<div><strong>Fajl 2:</strong> ${FILE_META[2].name} <span class="text-muted">(${FILE_META[2].records} mjerenja, ${formatLabel(FILE_META[2].format)})</span></div>`);
   if(!chunks.length){
     document.getElementById('profileSummary').innerHTML = 'Nema učitanih podataka.';
     return;
@@ -658,7 +788,7 @@ function updateProfileSummary(){
   const period = monthValue ? endOfMonthLabel(monthValue) : 'nije definisan';
   chunks.push(`<div class="mt-2"><strong>Obračun:</strong> ${period}</div>`);
   chunks.push(`<div><strong>Opseg:</strong> ${getViewScopeLabel()}</div>`);
-  chunks.push(`<div><strong>Registar B:</strong> ${document.getElementById('chkExport').checked ? 'izvoz energije' : 'kontrolni / ST402D uvoz'}</div>`);
+  chunks.push(`<div><strong>Drugi fajl:</strong> ${document.getElementById('chkExport').checked ? 'izvoz energije' : 'kontrolni / dodatni uvoz'}</div>`);
   document.getElementById('profileSummary').innerHTML = chunks.join('');
 }
 function onBillingMonthChange(){
@@ -779,9 +909,12 @@ function dailyStats(data){
   return res;
 }
 
-function hourlyProfile(data){
+function hourlyProfile(data, useSigned){
   const h=Array.from({length:24},()=>[]);
-  for(const d of data) h[d.time.getHours()].push(d.power_W);
+  for(const d of data){
+    const val = (useSigned && d.net_W!==undefined) ? d.net_W : d.power_W;
+    h[d.time.getHours()].push(val);
+  }
   return h.map(v=>v.length?r3(v.reduce((a,b)=>a+b,0)/v.length/1000):0);
 }
 
@@ -834,6 +967,12 @@ function generateReports(){
     const el=document.getElementById(id);
     el.min=minK; el.max=maxK; el.value=maxK;
   });
+  ['profStart','profEnd'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.min=minK, el.max=maxK;
+  });
+  if(document.getElementById('profStart')) document.getElementById('profStart').value = minK;
+  if(document.getElementById('profEnd')) document.getElementById('profEnd').value = maxK;
 
   renderMonthly();
   renderProfile();
@@ -862,17 +1001,17 @@ function renderReportPackage(active){
   `;
   document.getElementById('sourceSummary').innerHTML = `
     <div class="fw-semibold mb-2">Izvori podataka</div>
-    <div><strong>Format A:</strong> ${FILE_META[1]?.name || 'nije učitan'}</div>
-    <div><strong>Format B:</strong> ${FILE_META[2]?.name || 'nije učitan'}</div>
-    <div><strong>Pokrice A:</strong> ${FILE_META[1]?.coverage || 'nema podataka'}</div>
-    <div><strong>Pokrice B:</strong> ${FILE_META[2]?.coverage || 'nema podataka'}</div>
+    <div><strong>Fajl 1:</strong> ${FILE_META[1]?.name || 'nije učitan'}</div>
+    <div><strong>Fajl 2:</strong> ${FILE_META[2]?.name || 'nije učitan'}</div>
+    <div><strong>Pokriće fajla 1:</strong> ${FILE_META[1]?.coverage || 'nema podataka'}</div>
+    <div><strong>Pokriće fajla 2:</strong> ${FILE_META[2]?.coverage || 'nema podataka'}</div>
   `;
   document.getElementById('scopeSummary').innerHTML = `
     <div class="fw-semibold mb-2">Kontrola izvoza</div>
-    <div><strong>Primarni prikaz:</strong> ${active.data1.length ? 'Format A' : 'Format B'}</div>
+    <div><strong>Primarni prikaz:</strong> ${active.data1.length ? 'Fajl 1' : 'Fajl 2'}</div>
     <div><strong>Raspon aktivnog prikaza:</strong> ${getCoverageLabel(active.primary)}</div>
     <div><strong>Mod pregleda:</strong> ${document.getElementById('chkFullProfile').checked ? 'kompletan učitani profil' : 'obračunski mjesec'}</div>
-    <div><strong>Status formata B:</strong> ${raw2IsExport ? 'tretira se kao izvoz' : 'tretira se kao potrošnja / kontrola'}</div>
+    <div><strong>Status drugog fajla:</strong> ${raw2IsExport ? 'tretira se kao izvoz' : 'tretira se kao potrošnja / kontrola'}</div>
   `;
 }
 
@@ -888,6 +1027,9 @@ function renderMonthly(){
   const allPeakK = days.reduce((mx,k)=>ds[k].peak_kW>ds[mx].peak_kW?k:mx, days[0]);
   const avgD = totalE/days.length;
   const dMin = k2d(days[0]), dMax = k2d(days[days.length-1]);
+  const costInfo = estimateCostForData(primary);
+  const estDayCost = costInfo.totalWithVat / days.length;
+  const estPeriodCost = costInfo.totalWithVat;
 
   document.getElementById('k-total').textContent = fmtNum(totalE)+' kWh';
   document.getElementById('k-total-sub').textContent = `za ${days.length} dana`;
@@ -897,6 +1039,8 @@ function renderMonthly(){
   document.getElementById('k-days').textContent = days.length;
   document.getElementById('k-billing').textContent = `Obračunski period: ${fd(billing.start)} – ${fd(billing.end)}`;
   document.getElementById('k-range').textContent = `Pokriće mjerenja: ${fd(dMin)} – ${fd(dMax)}`;
+  document.getElementById('dailyCostEstimate').textContent = `${fmtNum(estDayCost)} EUR/dan`;
+  document.getElementById('periodCostEstimate').textContent = `za cijeli period: ${fmtNum(estPeriodCost)} EUR`;
 
   buildInsights(primary, ds, totalE, avgD);
   buildDailyChart(days, data1, data2);
@@ -904,7 +1048,7 @@ function renderMonthly(){
   buildPeriodChart(primary);
   if(!raw2IsExport && data2&&data2[0]&&data2[0].reactive_import!==undefined) buildPFSection(data2);
   else document.getElementById('pfSection').classList.add('d-none');
-  buildDailyTable(days, data1, data2);
+  buildDailyTable(days, data1, data2, costInfo);
 }
 
 function buildInsights(data, ds, total, avgD){
@@ -979,10 +1123,14 @@ function buildHourlyChart(data1, data2){
   const sets=[];
   if(data1.length){const hp=hourlyProfile(data1);sets.push({label:'Format A – EPCG (uvoz)',data:hp,
     borderColor:'#1565c0',backgroundColor:'rgba(21,101,192,.08)',fill:true,tension:.4,pointRadius:2});}
-  if(data2.length){const hp=hourlyProfile(data2);sets.push({
-    label: raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D',
-    data:hp,borderColor:'#bf360c',backgroundColor:'rgba(191,54,12,.07)',
-    fill:true,tension:.4,pointRadius:2,borderDash:[4,2]})}
+  if(data2.length){
+    const hasNet = !raw2IsExport && data2.some(d=>d.net_W!==undefined);
+    const hp=hourlyProfile(data2, hasNet);
+    sets.push({
+      label: raw2IsExport ? 'Format A – EPCG (izvoz)' : (hasNet ? 'Format B – ST402D (+ uvoz / – izvoz)' : 'Format B – ST402D'),
+      data:hp,borderColor:'#bf360c',backgroundColor:'rgba(191,54,12,.07)',
+      fill:true,tension:.4,pointRadius:2,borderDash:[4,2]});
+  }
   CH['hourly']=new Chart(ctx,{
     type:'line',data:{labels:lbl,datasets:sets},
     options:{responsive:true,maintainAspectRatio:false,
@@ -1047,7 +1195,7 @@ function buildPFSection(d2){
   });
 }
 
-function buildDailyTable(days, data1, data2){
+function buildDailyTable(days, data1, data2, costInfo){
   const ds1=data1.length?dailyStats(data1):{};
   const ds2=data2.length?dailyStats(data2):{};
   const allD=[...new Set([...Object.keys(ds1),...Object.keys(ds2)])].sort();
@@ -1062,6 +1210,7 @@ function buildDailyTable(days, data1, data2){
     else if(d.energy_kWh>avgE*1.1){lvl='warning';lbl='Iznad prosjeka';}
     else if(d.energy_kWh<avgE*0.6){lvl='info';lbl='Nisko';}
     else{lvl='success';lbl='Normalno';}
+    const dayCost = costInfo && costInfo.perDay[k] !== undefined ? fmtNum(costInfo.perDay[k]*(1+VAT_RATE))+' EUR' : '–';
     return `<tr${isWe?' class="table-light"':''}>
       <td class="fw-semibold">${fd(k2d(k))}</td>
       <td>${DN[k2d(k).getDay()]}</td>
@@ -1069,6 +1218,7 @@ function buildDailyTable(days, data1, data2){
       <td class="text-end">${r3(d.peak_kW)}</td>
       <td class="text-end">${r3(d.avg_kW)}</td>
       <td class="text-end">${d.count}</td>
+      <td class="text-end">${dayCost}</td>
       <td><small class="text-muted">${srcs}</small></td>
       <td><span class="badge bg-${lvl} text-${lvl==='warning'?'dark':''}">${lbl}</span></td>
     </tr>`;
@@ -1077,74 +1227,180 @@ function buildDailyTable(days, data1, data2){
 }
 
 /* ═══ PROFILE TAB ═══ */
+function getProfileRangeData(data, key, rangeValue, customRange){
+  const hasNet = (data||[]).some(d => d.net_W !== undefined);
+
+  if (rangeValue === 'day') {
+    const selectedDate = k2d(key);
+    const pts = dayData(data, key);
+    const values = pts.map(d => r3((d.power_W || 0) / 1000));
+    const netValues = pts.map(d => r3((hasNet ? (d.net_W ?? d.power_W) : d.power_W) / 1000));
+    return { labels: pts.map(d => ft(d.time)), values, netValues, points: pts, slotLabel: fd(selectedDate) };
+  }
+
+  let start, end;
+  if (rangeValue === 'custom' && customRange && customRange.start && customRange.end) {
+    start = new Date(customRange.start); start.setHours(0, 0, 0, 0);
+    end = new Date(customRange.end); end.setHours(23, 59, 59, 999);
+  } else {
+    const selectedDate = k2d(key);
+    const days = Number(rangeValue) || 7;
+    start = new Date(selectedDate);
+    start.setDate(selectedDate.getDate() - (days - 1));
+    start.setHours(0, 0, 0, 0);
+    end = new Date(selectedDate);
+    end.setHours(23, 59, 59, 999);
+  }
+
+  const filtered = (data || []).filter(d => d.time >= start && d.time <= end).sort((a, b) => a.time - b.time);
+  const slots = Array.from({ length: 96 }, () => []);
+
+  filtered.forEach(d => {
+    const slotIndex = Math.floor((d.time.getHours() * 60 + d.time.getMinutes()) / 15);
+    if (slotIndex >= 0 && slotIndex < 96) slots[slotIndex].push(d);
+  });
+
+  const labels = Array.from({ length: 96 }, (_, idx) => {
+    const totalMinutes = idx * 15;
+    const hh = Math.floor(totalMinutes / 60);
+    const mm = totalMinutes % 60;
+    return `${pad(hh)}:${pad(mm)}`;
+  });
+
+  const values = slots.map(arr => {
+    if (!arr.length) return 0;
+    return r3(arr.reduce((sum, item) => sum + (item.power_W || 0), 0) / arr.length / 1000);
+  });
+  const netValues = slots.map(arr => {
+    if (!arr.length) return 0;
+    return r3(arr.reduce((sum, item) => sum + (hasNet ? (item.net_W ?? item.power_W) : item.power_W), 0) / arr.length / 1000);
+  });
+  const statusSlot = slots.map(arr => arr.length ? (arr.find(item => item.status)?.status || '—') : '—');
+
+  return { labels, values, netValues, statusSlot, points: filtered, slotLabel: `${fd(start)} – ${fd(end)}` };
+}
+
 function renderProfile(){
-  const sn=+document.getElementById('profSrc').value;
+  const sn = +document.getElementById('profSrc').value;
   const { data1, data2 } = getActiveData();
-  const data=sn===1?data1:data2;
-  if(!data) return;
+  const data = sn === 1 ? data1 : data2;
+  if (!data || !data.length) return;
 
-  const key=document.getElementById('profDate').value;
-  const pts=dayData(data,key);
+  const key = document.getElementById('profDate').value;
+  const range = document.getElementById('profRange').value;
+  const customRange = { start: document.getElementById('profStart')?.value, end: document.getElementById('profEnd')?.value };
+  const profileData = getProfileRangeData(data, key, range, customRange);
+  const pts = profileData.points;
+  const vals = profileData.values;
+  const hasNet = sn === 2 && !raw2IsExport && data.some(d => d.net_W !== undefined);
+  const chartVals = hasNet ? profileData.netValues : vals;
 
-  if(!pts.length){
+  if (!vals.length || !pts.length) {
     killChart('profile');
-    document.getElementById('profTbl').innerHTML='<tr><td colspan="4" class="text-center text-muted py-3">Nema podataka za ovaj dan u odabranom sistemu.</td></tr>';
-    ['d-total','d-peak','d-min','d-lf'].forEach(id=>document.getElementById(id).textContent='–');
+    document.getElementById('profTbl').innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Nema podataka za ovaj period u odabranom sistemu.</td></tr>';
+    ['d-total','d-peak','d-min','d-lf'].forEach(id => document.getElementById(id).textContent = '–');
     return;
   }
 
-  const vals=pts.map(d=>r3(d.power_W/1000));
-  const peak=Math.max(...vals), peakI=vals.indexOf(peak);
-  const minV=Math.min(...vals), avgV=vals.reduce((a,b)=>a+b,0)/vals.length;
-  const totalE=r2(vals.reduce((a,b)=>a+b,0)*0.25);
-  const lf=r2(peak>0?avgV/peak*100:0);
+  const peak = Math.max(...vals), peakI = vals.indexOf(peak);
+  const minV = Math.min(...vals), avgV = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const totalE = r2(vals.reduce((a, b) => a + b, 0) * 0.25);
+  const lf = r2(peak > 0 ? (avgV / peak) * 100 : 0);
 
-  document.getElementById('d-total').textContent=totalE+' kWh';
-  document.getElementById('d-peak').textContent=r3(peak)+' kW';
-  document.getElementById('d-ptime').textContent=ft(pts[peakI].time);
-  document.getElementById('d-min').textContent=r3(minV)+' kW';
-  document.getElementById('d-lf').textContent=lf+'%';
+  document.getElementById('d-total').textContent = totalE + ' kWh';
+  document.getElementById('d-peak').textContent = r3(peak) + ' kW';
+  document.getElementById('d-ptime').textContent = range === 'day' ? ft(pts[peakI].time) : profileData.labels[peakI];
+  document.getElementById('d-min').textContent = r3(minV) + ' kW';
+  document.getElementById('d-lf').textContent = lf + '%';
 
-  // Chart
   killChart('profile');
-  const clr=sn===1?'#1565c0':'#bf360c';
-  const srcLabel = sn===1 ? 'EPCG (uvoz)' : (raw2IsExport ? 'EPCG (izvoz)' : 'ST402D');
-  const ctx=document.getElementById('cProfile').getContext('2d');
-  CH['profile']=new Chart(ctx,{
-    type:'line',
-    data:{labels:pts.map(d=>ft(d.time)),
-      datasets:[{
-        label:`Snaga (kW) · ${fd(k2d(key))} · ${srcLabel}`,
-        data:vals,borderColor:clr,backgroundColor:clr.replace(')',',0.07)').replace('rgb','rgba'),
-        fill:true,tension:.2,pointRadius:1,pointHoverRadius:5
-      }]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},
-        tooltip:{callbacks:{
-          title:c=>'Interval: '+c[0].label,
-          label:c=>`Snaga: ${c.parsed.y} kW   Energija: ${r3(c.parsed.y*0.25)} kWh`
-        }}},
-      scales:{
-        x:{ticks:{maxTicksLimit:25,font:{size:10}},grid:{color:'#f0f0f0'}},
-        y:{title:{display:true,text:'kW'},beginAtZero:true}
-      }}
+  const clr = sn === 1 ? '#1565c0' : '#bf360c';
+  const srcLabel = sn === 1 ? 'EPCG (uvoz)' : (raw2IsExport ? 'EPCG (izvoz)' : 'ST402D');
+  const ctx = document.getElementById('cProfile').getContext('2d');
+
+  CH['profile'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: profileData.labels,
+      datasets: [{
+        label: `Snaga (kW) · ${profileData.slotLabel} · ${srcLabel}${hasNet ? ' (+ uvoz / – izvoz)' : ''}`,
+        data: chartVals,
+        borderColor: clr,
+        backgroundColor: clr.replace(')', ',0.07)').replace('rgb', 'rgba'),
+        fill: true,
+        tension: 0.2,
+        pointRadius: 1,
+        pointHoverRadius: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: c => 'Interval: ' + c[0].label,
+            label: c => `Snaga: ${c.parsed.y} kW   Energija: ${r3(c.parsed.y * 0.25)} kWh`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 25, font: { size: 10 } }, grid: { color: '#f0f0f0' } },
+        y: { title: { display: true, text: 'kW' }, beginAtZero: true }
+      }
+    }
   });
 
-  // Table
-  const tbody=document.getElementById('profTbl');
-  tbody.innerHTML=pts.map((d,i)=>{
-    const pwr=r3(d.power_W/1000), en=r3(d.power_W*0.25/1000);
-    const pct=peak>0?d.power_W/1000/peak*100:0;
-    const fc=pct>80?'#dc3545':pct>60?'#fd7e14':pct>40?'#ffc107':'#198754';
+  const isDay = range === 'day';
+  const rowsSource = isDay ? pts : profileData.labels.map((label, idx) => ({
+    time: label,
+    power_W: vals[idx] * 1000,
+    status: profileData.statusSlot ? profileData.statusSlot[idx] : '—'
+  }));
+  const tableRows = rowsSource.map((d, idx) => {
+    const pwr = r3((d.power_W || 0) / 1000);
+    const en = r3((d.power_W || 0) * 0.25 / 1000);
+    const pct = peak > 0 ? (((d.power_W || 0) / 1000) / peak) * 100 : 0;
+    const fc = pct > 80 ? '#dc3545' : pct > 60 ? '#fd7e14' : pct > 40 ? '#ffc107' : '#198754';
+    const status = d.status || '—';
+    const netVal = hasNet ? chartVals[idx] : null;
+    const dirBadge = netVal !== null
+      ? (netVal < -0.01 ? '<span class="badge bg-danger ms-1">Izvoz</span>' : '<span class="badge bg-primary ms-1">Uvoz</span>')
+      : '';
     return `<tr>
-      <td class="fw-semibold">${ft(d.time)}</td>
+      <td class="fw-semibold">${isDay ? ft(pts[idx].time) : d.time}</td>
       <td class="text-end">${pwr}</td>
       <td class="text-end">${en}</td>
       <td style="min-width:120px">
-        <div class="mbar"><div class="mbar-fill" style="width:${Math.max(1,pct)}%;background:${fc}"></div></div>
+        <div class="mbar"><div class="mbar-fill" style="width:${Math.max(1, pct)}%;background:${fc}"></div></div>
       </td>
+      <td>${status}${dirBadge}</td>
     </tr>`;
-  }).join('');
+  });
+
+  document.getElementById('profTbl').innerHTML = tableRows.join('');
+}
+
+function onProfileRangeChange(){
+  const range = document.getElementById('profRange').value;
+  const wrap = document.getElementById('profCustomRange');
+  if (range === 'custom') {
+    wrap.classList.remove('d-none');
+    wrap.classList.add('d-flex');
+    const startEl = document.getElementById('profStart'), endEl = document.getElementById('profEnd');
+    if (!startEl.value || !endEl.value) {
+      const sn = +document.getElementById('profSrc').value;
+      const { data1, data2 } = getActiveData();
+      const data = sn === 1 ? data1 : data2;
+      const dates = (data || []).map(d => fdk(d.time)).sort();
+      if (dates.length) { startEl.value = dates[0]; endEl.value = dates[dates.length - 1]; }
+    }
+  } else {
+    wrap.classList.remove('d-flex');
+    wrap.classList.add('d-none');
+  }
+  renderProfile();
 }
 
 function shiftProfileDay(delta){
