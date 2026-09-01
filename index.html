@@ -8,6 +8,8 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root {
   --clr-epcg:   #1565c0;
@@ -91,6 +93,12 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
 .section-sub{font-size:.8rem;color:#6c757d;margin-bottom:14px;}
 .source-dot-1{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--clr-epcg);}
 .source-dot-2{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--clr-cedis);}
+.toolbar-card{border:1px solid #dbe4f0;background:linear-gradient(180deg,#f8fbff,#ffffff);}
+.profile-status{font-size:.82rem;color:#495057;background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:10px 12px;}
+.month-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#e8f0fe;color:#0d47a1;font-size:.8rem;font-weight:600;}
+.scope-switch{padding:8px 10px;border:1px solid #dee2e6;border-radius:8px;background:#fff;}
+.report-panel{border:1px solid #d9e3f0;background:linear-gradient(180deg,#ffffff,#f8fbff);}
+.meta-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#eef4f8;color:#0f4c81;font-size:.78rem;font-weight:600;}
 </style>
 </head>
 <body>
@@ -110,79 +118,83 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
   </div>
 </div>
 
-<div class="container pb-5">
-
-<!-- ═══════════════ UPLOAD ═══════════════ -->
-<div id="secUpload">
-  <div class="row g-3 mb-3">
-    <div class="col-12">
-      <h5 class="text-primary fw-bold no-print">
-        <i class="bi bi-cloud-upload me-2"></i>Korak 1 – Učitajte fajlove mjernog mjesta
-      </h5>
-      <p class="text-muted small no-print">
-        Podaci jednog potrošača mogu doći u dva formata. Učitajte jedan ili oba fajla za isti mjerač.
-        Program automatski prepoznaje format. Povucite fajl ili kliknite na zonu.
-      </p>
-    </div>
-
-    <!-- Zone 1 -->
-    <div class="col-md-6 no-print">
-      <div class="upload-zone" id="z1"
-           ondrop="dropFile(event,1)" ondragover="dragOver(event)"
-           ondragleave="dragLeave('z1')" onclick="document.getElementById('fi1').click()">
-        <div id="z1i">
-          <i class="bi bi-file-earmark-spreadsheet-fill text-primary" style="font-size:2.6rem"></i>
-          <h6 class="mt-2 mb-1 fw-bold">Format A – EPCG (2 kolone)</h6>
-          <p class="text-muted small mb-1">Datum + energija u <strong>Wh</strong> po 15-min intervalu</p>
-          <code class="text-muted small">13N4E5B2514742184.xlsx</code><br>
-          <span class="badge bg-primary mt-2">Kliknite ili prevucite fajl</span>
+<div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title mb-1"><i class="bi bi-folder2-open me-2 text-primary"></i>Učitavanje podataka i profila</h5>
+          <div class="text-muted small">Otvorite novi obračun, učitajte Excel fajlove ili ranije sačuvan JSON profil.</div>
         </div>
-        <div id="z1l" class="d-none">
-          <i class="bi bi-check-circle-fill text-success" style="font-size:2.3rem"></i>
-          <h6 class="mt-2 fw-bold" id="n1">–</h6>
-          <small class="text-muted" id="inf1">–</small>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div class="profile-status h-100">
+              <div class="fw-semibold mb-2">Ulazni fajlovi</div>
+              <div class="d-grid gap-2">
+                <button class="btn btn-outline-primary btn-sm" type="button" onclick="document.getElementById('fi1').click()">
+                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj Format A
+                </button>
+                <button class="btn btn-outline-warning btn-sm" type="button" onclick="document.getElementById('fi2').click()">
+                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj Format B
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="document.getElementById('fiProfile').click()">
+                  <i class="bi bi-database-add me-1"></i>Učitaj profil JSON
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="profile-status h-100">
+              <div class="fw-semibold mb-2">Trenutni profil</div>
+              <div id="profileSummary">Nema učitanih podataka.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-5">
+            <label for="billingMonth" class="form-label fw-semibold mb-1">Obračunski mjesec</label>
+            <input type="month" class="form-control" id="billingMonth" onchange="onBillingMonthChange()">
+            <div class="form-text">Izvještaj se odvaja po periodu od 1. u mjesecu do posljednjeg dana mjeseca.</div>
+          </div>
+          <div class="col-md-7">
+            <div class="d-flex justify-content-md-end justify-content-start mb-2">
+              <div class="form-check form-switch scope-switch m-0">
+                <input class="form-check-input" type="checkbox" id="chkFullProfile" onchange="onBillingMonthChange()">
+                <label class="form-check-label small" for="chkFullProfile">Prikaži cijeli profil učitanih podataka</label>
+              </div>
+            </div>
+            <div class="d-flex justify-content-md-end justify-content-start mb-2">
+              <div class="form-check form-switch scope-switch m-0">
+                <input class="form-check-input" type="checkbox" id="chkExport" onchange="onExportToggle()">
+                <label class="form-check-label small" for="chkExport">Fajl B je registar izvoza (predaja energije, –A)</label>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+              <button class="btn btn-outline-danger" type="button" onclick="resetCurrentProfile()">
+                <i class="bi bi-trash3 me-1"></i>Novi profil
+              </button>
+              <button class="btn btn-outline-success" type="button" onclick="saveProfileJSON()" id="btnSaveProfile" disabled>
+                <i class="bi bi-save me-1"></i>Sačuvaj profil
+              </button>
+              <button class="btn btn-primary" type="button" onclick="generateReports()" id="btnLaunchReport" disabled>
+                <i class="bi bi-graph-up me-1"></i>Generiši izvještaj
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-      <input type="file" id="fi1" accept=".xlsx,.xls" class="d-none" onchange="loadFile(event,1)">
-    </div>
-
-    <!-- Zone 2 -->
-    <div class="col-md-6 no-print">
-      <div class="upload-zone" id="z2"
-           ondrop="dropFile(event,2)" ondragover="dragOver(event)"
-           ondragleave="dragLeave('z2')" onclick="document.getElementById('fi2').click()">
-        <div id="z2i">
-          <i class="bi bi-file-earmark-spreadsheet-fill text-warning" style="font-size:2.6rem"></i>
-          <h6 class="mt-2 mb-1 fw-bold">Format B – ST402D (6 kolona)</h6>
-          <p class="text-muted small mb-1">+A, -A, +R, -R u W/var · ili drugi EPCG fajl (izvoz)</p>
-          <code class="text-muted small">ST402D-01213299.xlsx</code><br>
-          <span class="badge bg-warning text-dark mt-2">Kliknite ili prevucite fajl</span>
-        </div>
-        <div id="z2l" class="d-none">
-          <i class="bi bi-check-circle-fill text-success" style="font-size:2.3rem"></i>
-          <h6 class="mt-2 fw-bold" id="n2">–</h6>
-          <small class="text-muted" id="inf2">–</small>
-        </div>
-      </div>
-      <input type="file" id="fi2" accept=".xlsx,.xls" class="d-none" onchange="loadFile(event,2)">
-    </div>
-
-    <div class="col-12 text-center no-print">
-      <div class="d-inline-flex align-items-center gap-3 mb-2 flex-wrap justify-content-center">
-        <div class="form-check form-switch m-0">
-          <input class="form-check-input" type="checkbox" id="chkExport" onchange="onExportToggle()">
-          <label class="form-check-label small text-muted" for="chkExport">
-            Fajl B je registar <strong>izvoza</strong> (predaja energije, –A)
-          </label>
-        </div>
-      </div><br>
-      <button class="btn btn-primary btn-lg px-5" id="btnGen" onclick="generateReports()" disabled>
-        <i class="bi bi-graph-up me-2"></i>Generiši Izvještaje
-      </button>
-      <p class="text-muted small mt-2">Učitajte bar jedan fajl da biste aktivirali analizu.</p>
     </div>
   </div>
 </div>
+
+<div class="container pb-5">
+<input type="file" id="fi1" accept=".xlsx,.xls" class="d-none" onchange="loadFile(event,1)">
+<input type="file" id="fi2" accept=".xlsx,.xls" class="d-none" onchange="loadFile(event,2)">
+<input type="file" id="fiProfile" accept=".json" class="d-none" onchange="loadProfile(event)">
 
 <!-- ═══════════════ REPORTS ═══════════════ -->
 <div id="reportsSection" class="d-none">
@@ -198,6 +210,51 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
     <button id="tbtn-compare" onclick="showTab('compare',this)" style="display:none">
       <i class="bi bi-arrow-left-right me-1"></i>Provjera Konzistentnosti
     </button>
+  </div>
+
+  <div class="card-box toolbar-card mb-4 no-print">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="month-chip"><i class="bi bi-calendar-range"></i><span id="billingMonthLabel">Obračunski mjesec: –</span></span>
+        <span class="meta-pill"><i class="bi bi-diagram-3"></i><span id="viewScopeLabel">Prikaz: obračunski mjesec</span></span>
+        <small class="text-muted" id="billingCoverageLabel">Pokriće podataka: –</small>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-outline-secondary btn-sm" type="button" onclick="openProfileManager()">
+          <i class="bi bi-folder2-open me-1"></i>Profili i unos
+        </button>
+        <button class="btn btn-outline-primary btn-sm" type="button" onclick="exportReportJSON()">
+          <i class="bi bi-filetype-json me-1"></i>Eksport JSON
+        </button>
+        <button class="btn btn-outline-danger btn-sm" type="button" onclick="exportReportPDF()">
+          <i class="bi bi-filetype-pdf me-1"></i>Eksport PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="card-box report-panel h-100">
+        <div class="section-hd"><i class="bi bi-archive text-primary"></i>Paket izvještaja</div>
+        <div class="section-sub">Konsolidovani pregled obračuna, izvora podataka i obuhvata analize.</div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="profile-status h-100" id="packageSummary">Nema aktivnog paketa.</div>
+          </div>
+          <div class="col-md-6">
+            <div class="profile-status h-100" id="sourceSummary">Nema učitanih izvora.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card-box report-panel h-100">
+        <div class="section-hd"><i class="bi bi-list-check text-success"></i>Opseg prikaza</div>
+        <div class="section-sub">Brzi pregled aktivnog filtra prije izvoza PDF ili JSON paketa.</div>
+        <div id="scopeSummary" class="profile-status h-100">Opseg još nije definisan.</div>
+      </div>
+    </div>
   </div>
 
   <!-- ─────────── TAB: MONTHLY ─────────── -->
@@ -232,7 +289,8 @@ body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:
         <div class="kpi border-start border-warning border-4">
           <div class="kpi-lbl"><i class="bi bi-calendar3 me-1"></i>Period mjerenja</div>
           <div class="kpi-num text-warning" id="k-days">–</div>
-          <div class="kpi-unit">dana snimanja</div>
+          <div class="kpi-unit">dana sa podacima</div>
+          <small class="text-muted d-block mt-1" id="k-billing"></small>
           <small class="text-muted d-block mt-1" id="k-range"></small>
         </div>
       </div>
@@ -417,12 +475,16 @@ let raw1 = null; // [{time:Date, power_W:number}]  – Format A (EPCG, uvoz Wh×
 let raw2 = null; // [{time:Date, power_W:number, ...}] – Format B (ST402D) or EPCG export
 let raw2IsExport = false; // true = raw2 je registar izvoza (–A), ne provjera
 const CH = {};   // chart instances
+const FILE_META = { 1: null, 2: null };
+let profileModal = null;
 
 function onExportToggle(){
   raw2IsExport = document.getElementById('chkExport').checked;
+  updateProfileSummary();
   if(document.getElementById('reportsSection').classList.contains('d-none')) return;
   renderMonthly();
   renderProfile();
+  if(raw1&&raw2) renderComparison();
 }
 
 /* ── DRAG & DROP ── */
@@ -448,8 +510,11 @@ function processFile(file, n){
       if(!parsed||!parsed.length){ alert('Ne mogu pročitati podatke. Provjerite format fajla.'); return; }
 
       if(n===1) raw1=parsed; else raw2=parsed;
+      FILE_META[n] = { name:file.name, records:parsed.length, loadedAt:new Date().toISOString(), source:'excel' };
       markLoaded(n, file.name, parsed);
-      document.getElementById('btnGen').disabled = !(raw1||raw2);
+      syncBillingMonthToData();
+      updateProfileSummary();
+      updateActionButtons();
     } catch(err){ alert('Greška pri čitanju: '+err.message); }
   };
   reader.readAsArrayBuffer(file);
@@ -464,14 +529,16 @@ function detectFormat(rows){
 }
 
 function markLoaded(n, name, data){
-  const dates = data.map(d=>d.time).filter(Boolean);
-  const mn = new Date(Math.min(...dates)), mx = new Date(Math.max(...dates));
-  const days = Math.ceil((mx-mn)/(864e5))+1;
-  document.getElementById('z'+n+'i').classList.add('d-none');
-  document.getElementById('z'+n+'l').classList.remove('d-none');
-  document.getElementById('n'+n).textContent = name;
-  document.getElementById('inf'+n).textContent = `${data.length} mjerenja · ${days} dana · ${fd(mn)} – ${fd(mx)}`;
-  document.getElementById('z'+n).classList.add('loaded');
+  FILE_META[n] = {
+    ...(FILE_META[n] || {}),
+    name,
+    records:data.length,
+    coverage:getCoverageLabel(data)
+  };
+}
+
+function resetLoadZone(n){
+  document.getElementById('fi'+n).value = '';
 }
 
 /* ── PARSERS ── */
@@ -522,6 +589,170 @@ function k2d(k){ const[y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d)
 function r2(n){ return Math.round(n*100)/100; }
 function r3(n){ return Math.round(n*1000)/1000; }
 function fmtNum(n){ return n.toLocaleString('sr-Latn',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function monthValueFromDate(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; }
+function monthBounds(monthValue){
+  const [year, month] = monthValue.split('-').map(Number);
+  const start = new Date(year, month - 1, 1);
+  const end = new Date(year, month, 0);
+  return { start, end, startKey:fdk(start), endKey:fdk(end) };
+}
+function endOfMonthLabel(monthValue){ const b=monthBounds(monthValue); return `${fd(b.start)} – ${fd(b.end)}`; }
+function getAllTimes(){ return [...(raw1||[]), ...(raw2||[])].map(item=>item.time).filter(Boolean); }
+function syncBillingMonthToData(){
+  const allTimes = getAllTimes();
+  if(!allTimes.length) return;
+  const sorted = [...allTimes].sort((a,b)=>a-b);
+  const monthInput = document.getElementById('billingMonth');
+  monthInput.value = monthInput.value || monthValueFromDate(sorted[sorted.length - 1]);
+  monthInput.min = monthValueFromDate(sorted[0]);
+  monthInput.max = monthValueFromDate(sorted[sorted.length - 1]);
+}
+function filterByBillingMonth(data){
+  if(!data||!data.length) return [];
+  if(document.getElementById('chkFullProfile').checked) return data;
+  const monthValue = document.getElementById('billingMonth').value;
+  if(!monthValue) return data;
+  const bounds = monthBounds(monthValue);
+  return data.filter(item=>{
+    const key = fdk(item.time);
+    return key >= bounds.startKey && key <= bounds.endKey;
+  });
+}
+function getActiveData(){
+  const data1 = filterByBillingMonth(raw1);
+  const data2 = filterByBillingMonth(raw2);
+  return {
+    data1,
+    data2,
+    primary: data1.length ? data1 : data2,
+    billingMonth: document.getElementById('billingMonth').value
+  };
+}
+function getCoverageLabel(data){
+  if(!data||!data.length) return 'nema podataka';
+  const dates = data.map(item=>item.time).sort((a,b)=>a-b);
+  return `${fd(dates[0])} – ${fd(dates[dates.length - 1])}`;
+}
+function getViewScopeLabel(){
+  if(document.getElementById('chkFullProfile').checked) return 'cijeli profil';
+  const monthValue = document.getElementById('billingMonth').value;
+  return monthValue ? endOfMonthLabel(monthValue) : 'obračunski mjesec nije izabran';
+}
+function updateActionButtons(){
+  const hasData = !!(raw1 || raw2);
+  const launchBtn = document.getElementById('btnLaunchReport');
+  const saveBtn = document.getElementById('btnSaveProfile');
+  if(launchBtn) launchBtn.disabled = !hasData;
+  if(saveBtn) saveBtn.disabled = !hasData;
+}
+function updateProfileSummary(){
+  const chunks = [];
+  if(FILE_META[1]) chunks.push(`<div><strong>Format A:</strong> ${FILE_META[1].name} <span class="text-muted">(${FILE_META[1].records} mjerenja)</span></div>`);
+  if(FILE_META[2]) chunks.push(`<div><strong>Format B:</strong> ${FILE_META[2].name} <span class="text-muted">(${FILE_META[2].records} mjerenja)</span></div>`);
+  if(!chunks.length){
+    document.getElementById('profileSummary').innerHTML = 'Nema učitanih podataka.';
+    return;
+  }
+  const monthValue = document.getElementById('billingMonth').value;
+  const period = monthValue ? endOfMonthLabel(monthValue) : 'nije definisan';
+  chunks.push(`<div class="mt-2"><strong>Obračun:</strong> ${period}</div>`);
+  chunks.push(`<div><strong>Opseg:</strong> ${getViewScopeLabel()}</div>`);
+  chunks.push(`<div><strong>Registar B:</strong> ${document.getElementById('chkExport').checked ? 'izvoz energije' : 'kontrolni / ST402D uvoz'}</div>`);
+  document.getElementById('profileSummary').innerHTML = chunks.join('');
+}
+function onBillingMonthChange(){
+  updateProfileSummary();
+  if(document.getElementById('reportsSection').classList.contains('d-none')) return;
+  generateReports();
+}
+function openProfileManager(){
+  if(!profileModal) profileModal = new bootstrap.Modal(document.getElementById('profileModal'));
+  profileModal.show();
+}
+function closeProfileManager(){
+  if(!profileModal) return;
+  profileModal.hide();
+}
+function resetCurrentProfile(){
+  raw1 = null;
+  raw2 = null;
+  raw2IsExport = false;
+  FILE_META[1] = null;
+  FILE_META[2] = null;
+  document.getElementById('chkExport').checked = false;
+  document.getElementById('chkFullProfile').checked = false;
+  document.getElementById('billingMonth').value = '';
+  resetLoadZone(1);
+  resetLoadZone(2);
+  updateProfileSummary();
+  updateActionButtons();
+  document.getElementById('reportsSection').classList.add('d-none');
+}
+function serializeDataset(data){
+  return (data||[]).map(item=>({
+    ...item,
+    time:item.time instanceof Date ? item.time.toISOString() : item.time
+  }));
+}
+function deserializeDataset(data){
+  return (data||[]).map(item=>({ ...item, time:new Date(item.time) }));
+}
+function downloadBlob(fileName, mimeType, content){
+  const blob = new Blob([content], { type:mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+function saveProfileJSON(){
+  if(!(raw1||raw2)) return;
+  const payload = {
+    schemaVersion:'1.0',
+    profileType:'potrosnja-profile',
+    exportedAt:new Date().toISOString(),
+    billingMonth:document.getElementById('billingMonth').value || null,
+    settings:{ raw2IsExport:document.getElementById('chkExport').checked, fullProfile:document.getElementById('chkFullProfile').checked },
+    files:{ formatA:FILE_META[1], formatB:FILE_META[2] },
+    datasets:{ formatA:serializeDataset(raw1), formatB:serializeDataset(raw2) }
+  };
+  const monthKey = document.getElementById('billingMonth').value || 'profil';
+  downloadBlob(`profil-potrosnje-${monthKey}.json`, 'application/json;charset=utf-8', JSON.stringify(payload, null, 2));
+}
+function loadProfile(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{
+      const profile = JSON.parse(ev.target.result);
+      raw1 = profile.datasets?.formatA ? deserializeDataset(profile.datasets.formatA) : null;
+      raw2 = profile.datasets?.formatB ? deserializeDataset(profile.datasets.formatB) : null;
+      FILE_META[1] = profile.files?.formatA || null;
+      FILE_META[2] = profile.files?.formatB || null;
+      raw2IsExport = !!profile.settings?.raw2IsExport;
+      document.getElementById('chkExport').checked = raw2IsExport;
+      document.getElementById('chkFullProfile').checked = !!profile.settings?.fullProfile;
+      resetLoadZone(1);
+      resetLoadZone(2);
+      if(raw1) markLoaded(1, FILE_META[1]?.name || 'profil-format-a.json', raw1);
+      if(raw2) markLoaded(2, FILE_META[2]?.name || 'profil-format-b.json', raw2);
+      syncBillingMonthToData();
+      if(profile.billingMonth) document.getElementById('billingMonth').value = profile.billingMonth;
+      updateProfileSummary();
+      updateActionButtons();
+      event.target.value = '';
+      alert('Profil je uspješno učitan.');
+    } catch(err){
+      alert('JSON profil nije validan: ' + err.message);
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
 
 /* ── DATA AGGREGATION ── */
 function dailyStats(data){
@@ -576,20 +807,27 @@ function killChart(id){ if(CH[id]){CH[id].destroy();delete CH[id];} }
 
 /* ═══ GENERATE REPORTS ═══ */
 function generateReports(){
+  const active = getActiveData();
+  if(!active.primary.length){
+    alert('Za izabrani obračunski mjesec nema podataka. Promijenite mjesec ili učitajte drugi profil.');
+    openProfileManager();
+    return;
+  }
+
   document.getElementById('reportsSection').classList.remove('d-none');
 
   // Show compare tab only if both loaded
   raw2IsExport = document.getElementById('chkExport').checked;
-  if(raw1&&raw2) document.getElementById('tbtn-compare').style.display='';
+  document.getElementById('tbtn-compare').style.display = active.data1.length && active.data2.length ? '' : 'none';
 
   // Source options for profile tab
   const sel=document.getElementById('profSrc');
-  sel.options[0].disabled=!raw1;
-  sel.options[1].disabled=!raw2;
-  sel.value=raw1?'1':'2';
+  sel.options[0].disabled=!active.data1.length;
+  sel.options[1].disabled=!active.data2.length;
+  sel.value=active.data1.length?'1':'2';
 
   // Global date range for pickers
-  const allDates=[...(raw1||[]),...(raw2||[])].map(d=>fdk(d.time));
+  const allDates=[...active.data1,...active.data2].map(d=>fdk(d.time));
   const minK=[...new Set(allDates)].sort()[0];
   const maxK=[...new Set(allDates)].sort().pop();
   ['profDate','cmpDate'].forEach(id=>{
@@ -599,16 +837,51 @@ function generateReports(){
 
   renderMonthly();
   renderProfile();
-  if(raw1&&raw2) renderComparison();
+  if(active.data1.length&&active.data2.length) renderComparison();
+
+  document.getElementById('billingMonthLabel').textContent = `Obračunski mjesec: ${endOfMonthLabel(active.billingMonth)}`;
+  document.getElementById('billingCoverageLabel').textContent = `Pokriće podataka: ${getCoverageLabel(active.primary)}`;
+  document.getElementById('viewScopeLabel').textContent = `Prikaz: ${getViewScopeLabel()}`;
+
+  renderReportPackage(active);
+
+  closeProfileManager();
 
   document.getElementById('reportsSection').scrollIntoView({behavior:'smooth'});
 }
 
+function renderReportPackage(active){
+  const allSourceCount = (raw1?.length || 0) + (raw2?.length || 0);
+  const filteredCount = active.data1.length + active.data2.length;
+  document.getElementById('packageSummary').innerHTML = `
+    <div class="fw-semibold mb-2">Aktivni paket</div>
+    <div><strong>Obračun:</strong> ${endOfMonthLabel(active.billingMonth)}</div>
+    <div><strong>Opseg prikaza:</strong> ${getViewScopeLabel()}</div>
+    <div><strong>Zapisi u analizi:</strong> ${filteredCount.toLocaleString('sr-Latn')}</div>
+    <div><strong>Ukupno učitanih zapisa:</strong> ${allSourceCount.toLocaleString('sr-Latn')}</div>
+  `;
+  document.getElementById('sourceSummary').innerHTML = `
+    <div class="fw-semibold mb-2">Izvori podataka</div>
+    <div><strong>Format A:</strong> ${FILE_META[1]?.name || 'nije učitan'}</div>
+    <div><strong>Format B:</strong> ${FILE_META[2]?.name || 'nije učitan'}</div>
+    <div><strong>Pokrice A:</strong> ${FILE_META[1]?.coverage || 'nema podataka'}</div>
+    <div><strong>Pokrice B:</strong> ${FILE_META[2]?.coverage || 'nema podataka'}</div>
+  `;
+  document.getElementById('scopeSummary').innerHTML = `
+    <div class="fw-semibold mb-2">Kontrola izvoza</div>
+    <div><strong>Primarni prikaz:</strong> ${active.data1.length ? 'Format A' : 'Format B'}</div>
+    <div><strong>Raspon aktivnog prikaza:</strong> ${getCoverageLabel(active.primary)}</div>
+    <div><strong>Mod pregleda:</strong> ${document.getElementById('chkFullProfile').checked ? 'kompletan učitani profil' : 'obračunski mjesec'}</div>
+    <div><strong>Status formata B:</strong> ${raw2IsExport ? 'tretira se kao izvoz' : 'tretira se kao potrošnja / kontrola'}</div>
+  `;
+}
+
 /* ═══ MONTHLY REPORT ═══ */
 function renderMonthly(){
-  const primary = raw1||raw2;
+  const { data1, data2, primary, billingMonth } = getActiveData();
   const ds = dailyStats(primary);
   const days = Object.keys(ds).sort();
+  const billing = monthBounds(billingMonth);
 
   // KPIs
   const totalE = Object.values(ds).reduce((s,d)=>s+d.energy_kWh,0);
@@ -622,14 +895,16 @@ function renderMonthly(){
   document.getElementById('k-peak-sub').textContent = fd(k2d(allPeakK))+' u '+ds[allPeakK].peakTime+'h';
   document.getElementById('k-daily').textContent = fmtNum(avgD)+' kWh';
   document.getElementById('k-days').textContent = days.length;
-  document.getElementById('k-range').textContent = `${fd(dMin)} – ${fd(dMax)}`;
+  document.getElementById('k-billing').textContent = `Obračunski period: ${fd(billing.start)} – ${fd(billing.end)}`;
+  document.getElementById('k-range').textContent = `Pokriće mjerenja: ${fd(dMin)} – ${fd(dMax)}`;
 
   buildInsights(primary, ds, totalE, avgD);
-  buildDailyChart(days);
-  buildHourlyChart();
+  buildDailyChart(days, data1, data2);
+  buildHourlyChart(data1, data2);
   buildPeriodChart(primary);
-  if(!raw2IsExport && raw2&&raw2[0]&&raw2[0].reactive_import!==undefined) buildPFSection(raw2);
-  buildDailyTable(days);
+  if(!raw2IsExport && data2&&data2[0]&&data2[0].reactive_import!==undefined) buildPFSection(data2);
+  else document.getElementById('pfSection').classList.add('d-none');
+  buildDailyTable(days, data1, data2);
 }
 
 function buildInsights(data, ds, total, avgD){
@@ -661,9 +936,10 @@ function buildInsights(data, ds, total, avgD){
   }
 
   // High reactive (PF)
-  if(raw2&&raw2.length){
-    const validPF=raw2.filter(d=>d.power_W>10);
-    const avgPF=validPF.map(d=>{const ap=Math.sqrt(d.power_W**2+d.reactive_import**2);return ap>0?d.power_W/ap:1;}).reduce((a,b)=>a+b,0)/validPF.length;
+  if(!raw2IsExport){
+    const pfData = filterByBillingMonth(raw2).filter(d=>typeof d.reactive_import==='number');
+    const validPF=pfData.filter(d=>d.power_W>10);
+    const avgPF=validPF.length ? validPF.map(d=>{const ap=Math.sqrt(d.power_W**2+d.reactive_import**2);return ap>0?d.power_W/ap:1;}).reduce((a,b)=>a+b,0)/validPF.length : 1;
     if(avgPF<0.85)
       ins.push({t:'danger',m:`⚠️ Faktor snage po Sistemu 2 iznosi <strong>${avgPF.toFixed(2)}</strong> – veoma nizak! Visoka reaktivna snaga povećava troškove. Preporučujemo instalaciju kondenzatorske baterije.`});
     else if(avgPF<0.92)
@@ -674,16 +950,16 @@ function buildInsights(data, ds, total, avgD){
     ins.map(i=>`<div class="insight ${i.t}">${i.m}</div>`).join('');
 }
 
-function buildDailyChart(days){
+function buildDailyChart(days, data1, data2){
   killChart('daily');
   const ctx=document.getElementById('cDaily').getContext('2d');
   const lbl=days.map(d=>fd(k2d(d)));
-  const ds1=raw1?dailyStats(raw1):{};
-  const ds2=raw2?dailyStats(raw2):{};
+  const ds1=data1.length?dailyStats(data1):{};
+  const ds2=data2.length?dailyStats(data2):{};
   const sets=[];
-  if(raw1) sets.push({label:'Format A – EPCG (uvoz)',data:days.map(d=>r2(ds1[d]?.energy_kWh??null)),
+  if(data1.length) sets.push({label:'Format A – EPCG (uvoz)',data:days.map(d=>r2(ds1[d]?.energy_kWh??null)),
     backgroundColor:'rgba(21,101,192,.72)',borderColor:'#1565c0',borderWidth:1,borderRadius:4});
-  if(raw2) sets.push({label: raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D',
+  if(data2.length) sets.push({label: raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D',
     data:days.map(d=>r2(ds2[d]?.energy_kWh??null)),
     backgroundColor:'rgba(191,54,12,.68)',borderColor:'#bf360c',borderWidth:1,borderRadius:4});
   CH['daily']=new Chart(ctx,{
@@ -696,14 +972,14 @@ function buildDailyChart(days){
   });
 }
 
-function buildHourlyChart(){
+function buildHourlyChart(data1, data2){
   killChart('hourly');
   const ctx=document.getElementById('cHourly').getContext('2d');
   const lbl=Array.from({length:24},(_,h)=>`${pad(h)}:00`);
   const sets=[];
-  if(raw1){const hp=hourlyProfile(raw1);sets.push({label:'Format A – EPCG (uvoz)',data:hp,
+  if(data1.length){const hp=hourlyProfile(data1);sets.push({label:'Format A – EPCG (uvoz)',data:hp,
     borderColor:'#1565c0',backgroundColor:'rgba(21,101,192,.08)',fill:true,tension:.4,pointRadius:2});}
-  if(raw2){const hp=hourlyProfile(raw2);sets.push({
+  if(data2.length){const hp=hourlyProfile(data2);sets.push({
     label: raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D',
     data:hp,borderColor:'#bf360c',backgroundColor:'rgba(191,54,12,.07)',
     fill:true,tension:.4,pointRadius:2,borderDash:[4,2]})}
@@ -771,9 +1047,9 @@ function buildPFSection(d2){
   });
 }
 
-function buildDailyTable(days){
-  const ds1=raw1?dailyStats(raw1):{};
-  const ds2=raw2?dailyStats(raw2):{};
+function buildDailyTable(days, data1, data2){
+  const ds1=data1.length?dailyStats(data1):{};
+  const ds2=data2.length?dailyStats(data2):{};
   const allD=[...new Set([...Object.keys(ds1),...Object.keys(ds2)])].sort();
   const avgE=days.reduce((s,k)=>{const d=ds1[k]||ds2[k];return d?s+d.energy_kWh:s;},0)/days.length;
 
@@ -803,7 +1079,8 @@ function buildDailyTable(days){
 /* ═══ PROFILE TAB ═══ */
 function renderProfile(){
   const sn=+document.getElementById('profSrc').value;
-  const data=sn===1?raw1:raw2;
+  const { data1, data2 } = getActiveData();
+  const data=sn===1?data1:data2;
   if(!data) return;
 
   const key=document.getElementById('profDate').value;
@@ -879,9 +1156,10 @@ function shiftProfileDay(delta){
 
 /* ═══ COMPARISON TAB ═══ */
 function renderComparison(){
-  if(!raw1||!raw2) return;
+  const { data1, data2 } = getActiveData();
+  if(!data1.length||!data2.length) return;
   const key=document.getElementById('cmpDate').value;
-  const p1=dayData(raw1,key), p2=dayData(raw2,key);
+  const p1=dayData(data1,key), p2=dayData(data2,key);
 
   // Build union time labels
   const all=new Set([...p1.map(d=>ft(d.time)),...p2.map(d=>ft(d.time))]);
@@ -909,7 +1187,8 @@ function renderComparison(){
 }
 
 function buildCmpDailyChart(){
-  const ds1=dailyStats(raw1), ds2=dailyStats(raw2);
+  const { data1, data2 } = getActiveData();
+  const ds1=dailyStats(data1), ds2=dailyStats(data2);
   const ov=[...new Set([...Object.keys(ds1),...Object.keys(ds2)])].sort().filter(k=>ds1[k]&&ds2[k]);
   killChart('cmpD');
   const ctx=document.getElementById('cCmpDaily').getContext('2d');
@@ -926,7 +1205,8 @@ function buildCmpDailyChart(){
 }
 
 function buildCmpStats(){
-  const ds1=dailyStats(raw1), ds2=dailyStats(raw2);
+  const { data1, data2 } = getActiveData();
+  const ds1=dailyStats(data1), ds2=dailyStats(data2);
   const ov=Object.keys(ds1).filter(k=>ds2[k]);
   if(!ov.length){
     document.getElementById('cmpStats').innerHTML='<p class="text-muted">Nema preklapajućeg perioda.</p>';
@@ -978,14 +1258,133 @@ function showTab(id, btn){
   if(id==='compare'){
     // Set compare date to first overlap if not set
     if(!document.getElementById('cmpDate').value||document.getElementById('cmpDate').value===''){
-      const ds1=raw1?dailyStats(raw1):{};
-      const ds2=raw2?dailyStats(raw2):{};
+      const { data1, data2 } = getActiveData();
+      const ds1=data1.length?dailyStats(data1):{};
+      const ds2=data2.length?dailyStats(data2):{};
       const ov=Object.keys(ds1).filter(k=>ds2[k]).sort();
       if(ov.length) document.getElementById('cmpDate').value=ov[ov.length-1];
     }
     renderComparison();
   }
 }
+
+function buildExportPayload(){
+  const { data1, data2, primary, billingMonth } = getActiveData();
+  const primaryStats = dailyStats(primary);
+  const days = Object.keys(primaryStats).sort();
+  if(!days.length) return null;
+  const totalEnergy = Object.values(primaryStats).reduce((sum, item)=>sum + item.energy_kWh, 0);
+  const peakKey = days.reduce((maxKey, key)=>primaryStats[key].peak_kW > primaryStats[maxKey].peak_kW ? key : maxKey, days[0]);
+  return {
+    schemaVersion:'1.0',
+    exportedAt:new Date().toISOString(),
+    billingMonth,
+    billingPeriod:endOfMonthLabel(billingMonth),
+    viewScope:getViewScopeLabel(),
+    dataCoverage:getCoverageLabel(primary),
+    settings:{ raw2IsExport },
+    summary:{
+      totalEnergy_kWh:r2(totalEnergy),
+      avgDaily_kWh:r2(totalEnergy / days.length),
+      peakPower_kW:r3(primaryStats[peakKey].peak_kW),
+      peakAt:`${fd(k2d(peakKey))} ${primaryStats[peakKey].peakTime}`,
+      measuredDays:days.length
+    },
+    sources:{
+      formatA:FILE_META[1],
+      formatB:FILE_META[2]
+    },
+    datasets:{
+      formatA:data1.map(item=>({ time:item.time.toISOString(), power_W:item.power_W, energy_Wh:item.energy_Wh ?? null })),
+      formatB:data2.map(item=>({
+        time:item.time.toISOString(),
+        power_W:item.power_W,
+        export_W:item.export_W ?? null,
+        reactive_import:item.reactive_import ?? null,
+        reactive_export:item.reactive_export ?? null
+      }))
+    },
+    daily:days.map(key=>({
+      date:key,
+      dayName:DN[k2d(key).getDay()],
+      energy_kWh:r2(primaryStats[key].energy_kWh),
+      peak_kW:r3(primaryStats[key].peak_kW),
+      avg_kW:r3(primaryStats[key].avg_kW),
+      count:primaryStats[key].count
+    })),
+    hourlyProfile_kW:hourlyProfile(primary).map(value=>r3(value))
+  };
+}
+
+function exportReportJSON(){
+  const payload = buildExportPayload();
+  if(!payload){
+    alert('Nema podataka za izvoz.');
+    return;
+  }
+  downloadBlob(`izvjestaj-potrosnje-${payload.billingMonth}.json`, 'application/json;charset=utf-8', JSON.stringify(payload, null, 2));
+}
+
+function exportReportPDF(){
+  const payload = buildExportPayload();
+  if(!payload){
+    alert('Nema podataka za PDF izvoz.');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit:'mm', format:'a4' });
+  let y = 16;
+  const pageHeight = 285;
+
+  const addLine = (text, step = 7, options = {}) => {
+    if(y > pageHeight){
+      pdf.addPage();
+      y = 16;
+    }
+    pdf.text(String(text), options.x || 14, y, options);
+    y += step;
+  };
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(16);
+  addLine('Izvjestaj o potrosnji elektricne energije', 9);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(10);
+  addLine(`Obracunski period: ${payload.billingPeriod}`, 6);
+  addLine(`Pokrice podataka: ${payload.dataCoverage}`, 6);
+  addLine(`Datum izvoza: ${new Date(payload.exportedAt).toLocaleString('sr-Latn')}`, 8);
+
+  pdf.setFont('helvetica', 'bold');
+  addLine('Kljucni pokazatelji', 7);
+  pdf.setFont('helvetica', 'normal');
+  addLine(`Ukupna potrosnja: ${payload.summary.totalEnergy_kWh} kWh`, 6);
+  addLine(`Prosjek po danu: ${payload.summary.avgDaily_kWh} kWh`, 6);
+  addLine(`Vrsna snaga: ${payload.summary.peakPower_kW} kW`, 6);
+  addLine(`Vrijeme vrha: ${payload.summary.peakAt}`, 8);
+
+  pdf.setFont('helvetica', 'bold');
+  addLine('Ulazni izvori', 7);
+  pdf.setFont('helvetica', 'normal');
+  addLine(`Format A: ${payload.sources.formatA?.name || 'nije ucitan'}`, 6);
+  addLine(`Format B: ${payload.sources.formatB?.name || 'nije ucitan'}`, 8);
+
+  pdf.setFont('helvetica', 'bold');
+  addLine('Dnevni pregled', 7);
+  pdf.setFont('helvetica', 'normal');
+  payload.daily.forEach(item => {
+    addLine(`${item.date} | ${item.energy_kWh} kWh | peak ${item.peak_kW} kW | ${item.dayName}`, 5);
+  });
+
+  pdf.save(`izvjestaj-potrosnje-${payload.billingMonth}.pdf`);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  profileModal = new bootstrap.Modal(document.getElementById('profileModal'));
+  updateProfileSummary();
+  updateActionButtons();
+  openProfileManager();
+});
 </script>
 </body>
 </html>
