@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Izvještaj o Potrošnji Električne Energije</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --clr-epcg:   #1565c0;
+  --clr-cedis:  #bf360c;
+  --clr-bg:     #f0f2f5;
+  --clr-card:   #ffffff;
+  --shadow:     0 2px 10px rgba(0,0,0,0.09);
+}
+
+*{box-sizing:border-box;}
+body{background:var(--clr-bg);font-family:'Segoe UI',Arial,sans-serif;font-size:14px;}
+
+/* ── HEADER ─────────────────────────────────────────────── */
+.app-header{
+  background:linear-gradient(135deg,#0d47a1 0%,#1565c0 60%,#1976d2 100%);
+  color:#fff;padding:18px 0;margin-bottom:28px;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);
+}
+.app-header h1{font-size:1.35rem;font-weight:700;margin:0;}
+.app-header p{font-size:.82rem;opacity:.8;margin:4px 0 0;}
+
+/* ── UPLOAD ZONE ─────────────────────────────────────────── */
+.upload-zone{
+  border:2px dashed #adb5bd;border-radius:12px;padding:28px 20px;
+  text-align:center;cursor:pointer;transition:.25s;background:#fff;
+  min-height:190px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--clr-epcg);background:#e8f0fe;}
+.upload-zone.loaded{border:2px solid #2e7d32;background:#f1f8e9;cursor:default;}
+
+/* ── CARD ────────────────────────────────────────────────── */
+.card-box{background:var(--clr-card);border-radius:12px;box-shadow:var(--shadow);padding:22px;}
+
+/* ── KPI ─────────────────────────────────────────────────── */
+.kpi{background:var(--clr-card);border-radius:12px;box-shadow:var(--shadow);
+     padding:16px 14px;text-align:center;}
+.kpi-num{font-size:1.9rem;font-weight:700;line-height:1.1;}
+.kpi-unit{font-size:.8rem;color:#6c757d;}
+.kpi-lbl{font-size:.72rem;color:#6c757d;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+
+/* ── INSIGHT BOXES ────────────────────────────────────────── */
+.insight{border-left:4px solid #1976d2;background:#e3f2fd;padding:9px 14px;
+         border-radius:0 8px 8px 0;margin-bottom:8px;font-size:.88rem;line-height:1.45;}
+.insight.warn{border-color:#f57c00;background:#fff3e0;}
+.insight.ok{border-color:#2e7d32;background:#f1f8e9;}
+.insight.danger{border-color:#c62828;background:#ffebee;}
+
+/* ── TABS ────────────────────────────────────────────────── */
+.my-tabs{border-bottom:2px solid #dee2e6;margin-bottom:22px;}
+.my-tabs button{
+  border:none;background:none;padding:9px 18px;font-weight:500;
+  color:#495057;cursor:pointer;border-bottom:3px solid transparent;
+  margin-bottom:-2px;font-size:.88rem;transition:.2s;
+}
+.my-tabs button.active{color:var(--clr-epcg);border-bottom-color:var(--clr-epcg);font-weight:700;}
+.my-tabs button:hover:not(.active){background:#f5f5f5;border-radius:6px 6px 0 0;}
+
+/* ── TABLE ────────────────────────────────────────────────── */
+.tbl thead tr th{background:#0d47a1;color:#fff;font-size:.8rem;padding:8px 10px;font-weight:600;}
+.tbl tbody tr:hover td{background:#e8f0fe;}
+.tbl td{font-size:.82rem;padding:6px 10px;vertical-align:middle;}
+
+/* ── MINI PROGRESS BAR ────────────────────────────────────── */
+.mbar{height:12px;border-radius:3px;background:#e9ecef;}
+.mbar-fill{height:12px;border-radius:3px;transition:.3s;}
+
+/* ── PRINT ────────────────────────────────────────────────── */
+@media print{
+  .no-print{display:none!important;}
+  body{background:#fff!important;}
+  .app-header{background:#0d47a1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .card-box,.kpi{box-shadow:none!important;border:1px solid #dee2e6!important;}
+  .upload-zone{display:none!important;}
+  #reportsSection{display:block!important;}
+}
+
+/* ── MISC ────────────────────────────────────────────────── */
+.section-hd{font-size:.95rem;font-weight:700;display:flex;align-items:center;
+            gap:7px;margin-bottom:6px;color:#212529;}
+.section-sub{font-size:.8rem;color:#6c757d;margin-bottom:14px;}
+.source-dot-1{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--clr-epcg);}
+.source-dot-2{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--clr-cedis);}
+.toolbar-card{border:1px solid #dbe4f0;background:linear-gradient(180deg,#f8fbff,#ffffff);}
+.profile-status{font-size:.82rem;color:#495057;background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:10px 12px;}
+.month-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#e8f0fe;color:#0d47a1;font-size:.8rem;font-weight:600;}
+.scope-switch{padding:8px 10px;border:1px solid #dee2e6;border-radius:8px;background:#fff;}
+.report-panel{border:1px solid #d9e3f0;background:linear-gradient(180deg,#ffffff,#f8fbff);}
+.meta-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#eef4f8;color:#0f4c81;font-size:.78rem;font-weight:600;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<div class="app-header no-print">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center gap-3">
+      <div>
+        <h1><i class="bi bi-lightning-charge-fill me-2"></i>Izvještaj o Potrošnji Električne Energije</h1>
+        <p>Jedan potrošač · Dva moguća formata izvoza podataka · Automatska analiza · 15-minutna rezolucija</p>
+      </div>
+      <button class="btn btn-outline-light btn-sm flex-shrink-0" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i>PDF / Štampaj
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title mb-1"><i class="bi bi-folder2-open me-2 text-primary"></i>Učitavanje podataka i profila</h5>
+          <div class="text-muted small">Otvorite novi obračun, učitajte Excel fajlove ili ranije sačuvan JSON profil.</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div class="profile-status h-100">
+              <div class="fw-semibold mb-2">Ulazni fajlovi</div>
+              <div class="d-grid gap-2">
+                <button class="btn btn-outline-primary btn-sm" type="button" onclick="document.getElementById('fi1').click()">
+                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj fajl 1 (ENEL ili iComet)
+                </button>
+                <button class="btn btn-outline-warning btn-sm" type="button" onclick="document.getElementById('fi2').click()">
+                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Učitaj fajl 2 (drugi registar / izvod ili iComet)
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="document.getElementById('fiProfile').click()">
+                  <i class="bi bi-database-add me-1"></i>Učitaj profil JSON
+                </button>
+              </div>
+              <div class="form-text mt-1">Format se prepoznaje automatski: ENEL (vrijeme + energija, dvije kolone) ili iComet/ST402D (A+, A-, R+, R-, status).</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="profile-status h-100">
+              <div class="fw-semibold mb-2">Trenutni profil</div>
+              <div id="profileSummary">Nema učitanih podataka.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-5">
+            <label for="billingMonth" class="form-label fw-semibold mb-1">Obračunski mjesec</label>
+            <input type="month" class="form-control" id="billingMonth" onchange="onBillingMonthChange()">
+            <div class="form-text">Izvještaj se odvaja po periodu od 1. u mjesecu do posljednjeg dana mjeseca.</div>
+          </div>
+          <div class="col-md-7">
+            <div class="d-flex justify-content-md-end justify-content-start mb-2">
+              <div class="form-check form-switch scope-switch m-0">
+                <input class="form-check-input" type="checkbox" id="chkFullProfile" onchange="onBillingMonthChange()">
+                <label class="form-check-label small" for="chkFullProfile">Prikaži cijeli profil učitanih podataka</label>
+              </div>
+            </div>
+            <div class="d-flex justify-content-md-end justify-content-start mb-2">
+              <div class="form-check form-switch scope-switch m-0">
+                <input class="form-check-input" type="checkbox" id="chkExport" onchange="onExportToggle()">
+                <label class="form-check-label small" for="chkExport">Drugi fajl je registar izvoza (predaja energije, –A)</label>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+              <button class="btn btn-outline-danger" type="button" onclick="resetCurrentProfile()">
+                <i class="bi bi-trash3 me-1"></i>Novi profil
+              </button>
+              <button class="btn btn-outline-success" type="button" onclick="saveProfileJSON()" id="btnSaveProfile" disabled>
+                <i class="bi bi-save me-1"></i>Sačuvaj profil
+              </button>
+              <button class="btn btn-primary" type="button" onclick="generateReports()" id="btnLaunchReport" disabled>
+                <i class="bi bi-graph-up me-1"></i>Generiši izvještaj
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container pb-5">
+<input type="file" id="fi1" accept=".xlsx,.xls" class="d-none" onchange="loadFile(event,1)">
+<input type="file" id="fi2" accept=".xlsx,.xls" class="d-none" onchange="loadFile(event,2)">
+<input type="file" id="fiProfile" accept=".json" class="d-none" onchange="loadProfile(event)">
+
+<!-- ═══════════════ REPORTS ═══════════════ -->
+<div id="reportsSection" class="d-none">
+
+  <!-- Tabs -->
+  <div class="my-tabs no-print d-flex flex-wrap">
+    <button id="tbtn-monthly" class="active" onclick="showTab('monthly',this)">
+      <i class="bi bi-calendar-month me-1"></i>Mjesečni Izvještaj
+    </button>
+    <button id="tbtn-profile" onclick="showTab('profile',this)">
+      <i class="bi bi-activity me-1"></i>15-minutni Profil
+    </button>
+    <button id="tbtn-compare" onclick="showTab('compare',this)" style="display:none">
+      <i class="bi bi-arrow-left-right me-1"></i>Provjera Konzistentnosti
+    </button>
+  </div>
+
+  <div class="card-box report-panel mb-4">
+    <div class="section-hd"><i class="bi bi-info-circle text-primary"></i>Način obračuna potrošača</div>
+    <div class="section-sub">Primijenjeni model: <strong>direktno mjerenje na niskom naponu</strong> (bez mjernog transformatora) – isti obračunski model kao u kalkulatoru iz foldera <code>proracun</code>.</div>
+    <p class="mb-2" style="font-size:.85rem">
+      Direktni potrošač na niskom naponu obračunava se preko aktivne energije po višoj (VT) i nižoj (NT) tarifi, fiksnog i angažovanog dijela mrežnog kapaciteta, gubitaka u mreži i naknade za podsticanje OIE iznad praga od 300&nbsp;kWh mjesečno. Procjena troška u ovom izvještaju koristi iste jedinične cijene, uz standardnu vremensku podjelu VT 07–23h / NT 23–07h.
+    </p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0" style="font-size:.8rem">
+        <thead><tr><th>Stavka</th><th class="text-end">Cijena</th></tr></thead>
+        <tbody>
+          <tr><td>Aktivna energija VT</td><td class="text-end">0.052424 EUR/kWh</td></tr>
+          <tr><td>Aktivna energija NT</td><td class="text-end">0.026212 EUR/kWh</td></tr>
+          <tr><td>Angažovanje mrežnog kapaciteta VT</td><td class="text-end">0.039178 EUR/kWh</td></tr>
+          <tr><td>Angažovanje mrežnog kapaciteta NT</td><td class="text-end">0.019589 EUR/kWh</td></tr>
+          <tr><td>Gubici u mreži VT</td><td class="text-end">0.019130 EUR/kWh</td></tr>
+          <tr><td>Gubici u mreži NT</td><td class="text-end">0.009565 EUR/kWh</td></tr>
+          <tr><td>Fiksni dio mrežnog kapaciteta</td><td class="text-end">1.3832 EUR/mjesec</td></tr>
+          <tr><td>Naknada za podsticanje OIE iznad 300 kWh</td><td class="text-end">0.00473 EUR/kWh</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <small class="text-muted d-block mt-2">Napomena: procjena ne uključuje fiksni mjesečni dio kapaciteta niti tačan raspored praznika/vikenda za NT te služi kao okvirna projekcija — obavezujući obračun se radi u kalkulatoru (dugme „Obračun potrošnje").</small>
+  </div>
+
+  <div class="card-box toolbar-card mb-4 no-print">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="month-chip"><i class="bi bi-calendar-range"></i><span id="billingMonthLabel">Obračunski mjesec: –</span></span>
+        <span class="meta-pill"><i class="bi bi-diagram-3"></i><span id="viewScopeLabel">Prikaz: obračunski mjesec</span></span>
+        <small class="text-muted" id="billingCoverageLabel">Pokriće podataka: –</small>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-success btn-sm" href="proracun/index.html" target="_blank" rel="noopener">
+          <i class="bi bi-calculator me-1"></i>Obračun potrošnje
+        </a>
+        <button class="btn btn-outline-secondary btn-sm" type="button" onclick="openProfileManager()">
+          <i class="bi bi-folder2-open me-1"></i>Profili i unos
+        </button>
+        <button class="btn btn-outline-primary btn-sm" type="button" onclick="exportReportJSON()">
+          <i class="bi bi-filetype-json me-1"></i>Eksport JSON
+        </button>
+        <button class="btn btn-outline-danger btn-sm" type="button" onclick="exportReportPDF()">
+          <i class="bi bi-filetype-pdf me-1"></i>Eksport PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="card-box report-panel h-100">
+        <div class="section-hd"><i class="bi bi-archive text-primary"></i>Paket izvještaja</div>
+        <div class="section-sub">Konsolidovani pregled obračuna, izvora podataka i obuhvata analize.</div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="profile-status h-100" id="packageSummary">Nema aktivnog paketa.</div>
+          </div>
+          <div class="col-md-6">
+            <div class="profile-status h-100" id="sourceSummary">Nema učitanih izvora.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card-box report-panel h-100">
+        <div class="section-hd"><i class="bi bi-list-check text-success"></i>Opseg prikaza</div>
+        <div class="section-sub">Brzi pregled aktivnog filtra prije izvoza PDF ili JSON paketa.</div>
+        <div id="scopeSummary" class="profile-status h-100">Opseg još nije definisan.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────── TAB: MONTHLY ─────────── -->
+  <div id="tab-monthly">
+
+    <!-- KPI row -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="kpi border-start border-primary border-4">
+          <div class="kpi-lbl"><i class="bi bi-lightning me-1"></i>Ukupna potrošnja</div>
+          <div class="kpi-num text-primary" id="k-total">–</div>
+          <div class="kpi-unit">kilovat-sati (kWh)</div>
+          <small class="text-muted d-block mt-1" id="k-total-sub"></small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi border-start border-danger border-4">
+          <div class="kpi-lbl"><i class="bi bi-arrow-up-circle me-1"></i>Vršna snaga</div>
+          <div class="kpi-num text-danger" id="k-peak">–</div>
+          <div class="kpi-unit">kilovat (kW)</div>
+          <small class="text-muted d-block mt-1" id="k-peak-sub"></small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi border-start border-success border-4">
+          <div class="kpi-lbl"><i class="bi bi-calendar-day me-1"></i>Prosjek po danu</div>
+          <div class="kpi-num text-success" id="k-daily">–</div>
+          <div class="kpi-unit">kWh / dan</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="kpi border-start border-warning border-4">
+          <div class="kpi-lbl"><i class="bi bi-calendar3 me-1"></i>Period mjerenja</div>
+          <div class="kpi-num text-warning" id="k-days">–</div>
+          <div class="kpi-unit">dana sa podacima</div>
+          <small class="text-muted d-block mt-1" id="k-billing"></small>
+          <small class="text-muted d-block mt-1" id="k-range"></small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insights -->
+    <div id="insightBox" class="mb-4"></div>
+
+    <!-- Daily chart -->
+    <div class="card-box mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+        <div>
+          <div class="section-hd"><i class="bi bi-bar-chart-fill text-primary"></i>Dnevna potrošnja električne energije (kWh)</div>
+          <div class="section-sub mb-0">Svaka kolona = ukupna energija potrošena u jednom danu. 1 kWh ≈ sat rada na električnom grijanju 1&nbsp;kW.</div>
+        </div>
+        <div class="text-end no-print">
+          <div class="small text-muted" title="Procjena po tarifi direktnog mjerenja NN (VT 07-23h / NT 23-07h), uklj. PDV 21%">Procjena troška (NN tarifa, sa PDV)</div>
+          <div class="fw-bold text-primary" id="dailyCostEstimate">0.00 EUR/dan</div>
+          <div class="small text-muted" id="periodCostEstimate">za cijeli period: 0.00 EUR</div>
+        </div>
+      </div>
+      <div style="position:relative;height:240px"><canvas id="cDaily"></canvas></div>
+    </div>
+
+    <!-- Hourly + Pie -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="card-box h-100">
+          <div class="section-hd"><i class="bi bi-clock-history text-info"></i>Prosječni profil potrošnje tokom dana</div>
+          <div class="section-sub">Prosjek snage (kW) za svaki sat, računat kroz sva mjerenja. Visoki sati = učestali uključeni uređaji u to doba.</div>
+          <div style="position:relative;height:210px"><canvas id="cHourly"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card-box h-100">
+          <div class="section-hd"><i class="bi bi-pie-chart text-warning"></i>Raspodjela energije po dobu dana</div>
+          <div class="section-sub">Koliko % ukupne energije trošite u koje doba dana.</div>
+          <div style="position:relative;height:190px"><canvas id="cPeriod"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PF Section (shown only if reactive data available) -->
+    <div id="pfSection" class="card-box mb-4 d-none">
+      <div class="section-hd"><i class="bi bi-speedometer2 text-secondary"></i>Faktor snage (cos&phi;) – ST402D format (reaktivna energija)</div>
+      <div class="section-sub">
+        Faktor snage mjeri koliko efikasno koristite el. energiju.
+        Idealna vrijednost je <strong>1.0</strong>. Vrijednosti ispod 0.9 mogu uzrokovati penale u industriji.
+      </div>
+      <div class="row align-items-center">
+        <div class="col-md-3 text-center">
+          <div class="kpi-num" id="pfVal">–</div>
+          <div class="kpi-unit">Srednji cos&phi;</div>
+          <div id="pfBadge" class="mt-2"></div>
+        </div>
+        <div class="col-md-9">
+          <div style="position:relative;height:180px"><canvas id="cPF"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily table -->
+    <div class="card-box">
+      <div class="section-hd"><i class="bi bi-table text-secondary"></i>Detaljna tabela – potrošnja po danima</div>
+      <div class="table-responsive">
+        <table class="table tbl table-hover mb-0">
+          <thead><tr>
+            <th>Datum</th><th>Dan</th>
+            <th class="text-end">Potrošnja<br><small class="fw-normal">(kWh)</small></th>
+            <th class="text-end">Vršna snaga<br><small class="fw-normal">(kW)</small></th>
+            <th class="text-end">Prosj. snaga<br><small class="fw-normal">(kW)</small></th>
+            <th class="text-end">Br. mjer.</th>
+            <th class="text-end">Procjena troška<br><small class="fw-normal">(EUR)</small></th>
+            <th>Format</th><th>Nivo</th>
+          </tr></thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /tab-monthly -->
+
+  <!-- ─────────── TAB: PROFILE ─────────── -->
+  <div id="tab-profile" class="d-none">
+    <div class="card-box mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-3">
+        <div>
+          <div class="section-hd"><i class="bi bi-activity text-danger"></i>15-minutni profil snage</div>
+          <div class="section-sub mb-0">Svaka tačka = prosječna snaga u jednom 15-minutnom intervalu za odabrani dan.</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap no-print">
+          <select class="form-select form-select-sm" id="profSrc" onchange="renderProfile()" style="width:180px">
+            <option value="1">Fajl 1 (ENEL, Wh)</option>
+            <option value="2">Fajl 2 (iComet / ST402D)</option>
+          </select>
+          <select class="form-select form-select-sm" id="profRange" onchange="onProfileRangeChange()" style="width:130px">
+            <option value="day">Dan</option>
+            <option value="7">Sedmica (7 dana)</option>
+            <option value="30">Mjesec (30 dana)</option>
+            <option value="custom">Prilagođeno...</option>
+          </select>
+          <span id="profCustomRange" class="d-none align-items-center gap-1">
+            <input type="date" class="form-control form-control-sm" id="profStart" onchange="renderProfile()" style="width:135px">
+            <span class="text-muted small">–</span>
+            <input type="date" class="form-control form-control-sm" id="profEnd" onchange="renderProfile()" style="width:135px">
+          </span>
+          <button class="btn btn-sm btn-outline-secondary" onclick="shiftProfileDay(-1)"><i class="bi bi-chevron-left"></i></button>
+          <input type="date" class="form-control form-control-sm" id="profDate" onchange="renderProfile()" style="width:150px">
+          <button class="btn btn-sm btn-outline-secondary" onclick="shiftProfileDay(1)"><i class="bi bi-chevron-right"></i></button>
+        </div>
+      </div>
+      <div style="position:relative;height:300px"><canvas id="cProfile"></canvas></div>
+    </div>
+
+    <!-- Day KPIs -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="kpi border-start border-primary border-4">
+          <div class="kpi-lbl">Ukupna potrošnja</div>
+          <div class="kpi-num text-primary" id="d-total">–</div>
+          <div class="kpi-unit">kWh za dan</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi border-start border-danger border-4">
+          <div class="kpi-lbl">Vršna snaga</div>
+          <div class="kpi-num text-danger" id="d-peak">–</div>
+          <div class="kpi-unit">kW u <span id="d-ptime" class="fw-bold">–</span></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi border-start border-success border-4">
+          <div class="kpi-lbl">Min. snaga (baza)</div>
+          <div class="kpi-num text-success" id="d-min">–</div>
+          <div class="kpi-unit">kW (stalni potrošači)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi border-start border-info border-4">
+          <div class="kpi-lbl">Faktor opterećenja</div>
+          <div class="kpi-num text-info" id="d-lf">–</div>
+          <div class="kpi-unit">% <small class="text-muted">(viši = ravnomjerniji)</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile detail table -->
+    <div class="card-box">
+      <div class="section-hd"><i class="bi bi-list-ul text-secondary"></i>Tabela 15-minutnih intervala</div>
+      <div class="table-responsive" style="max-height:420px;overflow-y:auto">
+        <table class="table tbl table-hover table-sm mb-0">
+          <thead><tr>
+            <th style="width:80px">Interval</th>
+            <th class="text-end">Snaga (kW)</th>
+            <th class="text-end">Energija (kWh)</th>
+            <th>Opterećenje</th>
+            <th>Status</th>
+          </tr></thead>
+          <tbody id="profTbl"></tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /tab-profile -->
+
+  <!-- ─────────── TAB: COMPARE ─────────── -->
+  <div id="tab-compare" class="d-none">
+    <div class="card-box mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-3">
+        <div>
+          <div class="section-hd"><i class="bi bi-arrow-left-right text-success"></i>Provjera konzistentnosti – oba formata za isti mjerač</div>
+          <div class="section-sub mb-0">Isti mjerač, različiti formati izvoza. Manje razlike su normalne (tolerancija mjerenja).</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 no-print">
+          <button class="btn btn-sm btn-outline-secondary" onclick="shiftCompareDay(-1)"><i class="bi bi-chevron-left"></i></button>
+          <input type="date" class="form-control form-control-sm" id="cmpDate" onchange="renderComparison()" style="width:150px">
+          <button class="btn btn-sm btn-outline-secondary" onclick="shiftCompareDay(1)"><i class="bi bi-chevron-right"></i></button>
+        </div>
+      </div>
+      <div style="position:relative;height:300px"><canvas id="cCmp"></canvas></div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card-box">
+          <div class="section-hd"><i class="bi bi-bar-chart-steps text-primary"></i>Dnevna potrošnja – oba formata (kWh/dan)</div>
+          <div style="position:relative;height:260px"><canvas id="cCmpDaily"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card-box">
+          <div class="section-hd"><i class="bi bi-calculator"></i>Statistika razlika (preklapajući period)</div>
+          <div id="cmpStats"></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /tab-compare -->
+
+</div><!-- /reportsSection -->
+</div><!-- /container -->
+
+<!-- ═══════════════ JAVASCRIPT ═══════════════ -->
+<script>
+/* ── STATE ── */
+let raw1 = null; // [{time:Date, power_W:number}]  – Format A (EPCG, uvoz Wh×4=W)
+let raw2 = null; // [{time:Date, power_W:number, ...}] – Format B (ST402D) or EPCG export
+let raw2IsExport = false; // true = raw2 je registar izvoza (–A), ne provjera
+const CH = {};   // chart instances
+const FILE_META = { 1: null, 2: null };
+let profileModal = null;
+
+function onExportToggle(){
+  raw2IsExport = document.getElementById('chkExport').checked;
+  updateProfileSummary();
+  if(document.getElementById('reportsSection').classList.contains('d-none')) return;
+  renderMonthly();
+  renderProfile();
+  if(raw1&&raw2) renderComparison();
+}
+
+/* ── DRAG & DROP ── */
+function dragOver(e){ e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dragLeave(id){ document.getElementById(id).classList.remove('drag-over'); }
+function dropFile(e,n){ e.preventDefault(); dragLeave('z'+n); const f=e.dataTransfer.files[0]; if(f) processFile(f,n); }
+function loadFile(e,n){ const f=e.target.files[0]; if(f) processFile(f,n); }
+
+/* ── FILE PROCESSING ── */
+function processFile(file, n){
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{
+      const wb = XLSX.read(ev.target.result, {type:'array', cellDates:true});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+      
+      const fmt = detectFormat(rows);
+      let parsed;
+      if(fmt==='ST402D') parsed = parseST402D(rows);
+      else                parsed = parseEPCG(rows);
+
+      if(!parsed||!parsed.length){ alert('Ne mogu pročitati podatke. Provjerite format fajla.'); return; }
+
+      if(n===1) raw1=parsed; else raw2=parsed;
+      FILE_META[n] = { name:file.name, records:parsed.length, loadedAt:new Date().toISOString(), source:'excel', format:fmt };
+      markLoaded(n, file.name, parsed);
+      syncBillingMonthToData();
+      updateProfileSummary();
+      updateActionButtons();
+    } catch(err){ alert('Greška pri čitanju: '+err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function detectFormat(rows){
+  if(!rows||rows.length<2) return 'EPCG';
+  const r0 = rows[0];
+  if(r0.length>=4 && typeof r0[0]==='string' && r0[0].toLowerCase().includes('time')) return 'ST402D';
+  if(r0.length>=3 && typeof r0[1]==='string') return 'ST402D'; // status column
+  return 'EPCG';
+}
+function formatLabel(fmt){ return fmt==='ST402D' ? 'iComet / ST402D' : 'ENEL (dvokolonski)'; }
+
+function markLoaded(n, name, data){
+  FILE_META[n] = {
+    ...(FILE_META[n] || {}),
+    name,
+    records:data.length,
+    coverage:getCoverageLabel(data)
+  };
+}
+
+function resetLoadZone(n){
+  document.getElementById('fi'+n).value = '';
+}
+
+/* ── PARSERS ── */
+// EPCG format: column 2 is energy in Wh per 15-min interval → convert to equivalent W by ×4
+function parseEPCG(rows){
+  return rows.filter(r=>r&&r.length>=2&&r[1]!=null).map(r=>{
+    const t=parseTimeEPCG(r[0]); const wh=+r[1];
+    return (t&&!isNaN(wh)) ? {time:t, power_W: wh*4, energy_Wh: wh} : null;
+  }).filter(Boolean);
+}
+function parseTimeEPCG(v){
+  if(v instanceof Date&&!isNaN(v)) return v;
+  if(typeof v==='string'){
+    const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
+    if(m) return new Date(+m[3],+m[1]-1,+m[2],+m[4],+m[5]);
+    const d=new Date(v); if(!isNaN(d)) return d;
+  }
+  if(typeof v==='number'){
+    try{ const i=XLSX.SSF.parse_date_code(v); return new Date(i.y,i.m-1,i.d,i.H,i.M,i.S); }catch(e){}
+  }
+  return null;
+}
+function normalizeFieldName(v){
+  return String(v ?? '').trim().toLowerCase().replace(/[^a-z0-9+\-_/ ]+/g,' ');
+}
+function findColumnIndex(headers, patterns){
+  for (let i = 0; i < headers.length; i++) {
+    const h = normalizeFieldName(headers[i]);
+    if (patterns.some(p => h.includes(p))) return i;
+  }
+  return -1;
+}
+function parseNumericCell(v){
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  const s = String(v).trim().replace(/\s+/g, '').replace(',', '.').replace(/[^0-9.+\-]/g, '');
+  if (!s || s === '-' || s === '+') return 0;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+}
+function parseST402D(rows){
+  const headerRows = rows.filter(r => r && r.some(v => typeof v === 'string' && /time|vrijeme|datum|date|a\+|a-|r\+|r-|status|smer/i.test(String(v))));
+  const headers = (headerRows[0] || []).map(v => String(v ?? ''));
+  const idxTime = findColumnIndex(headers, ['time', 'vrijeme', 'datum', 'date']);
+  const idxAPlus = findColumnIndex(headers, ['a+','a +','active import','import active','a import','kwh in','import']);
+  const idxAMinus = findColumnIndex(headers, ['a-','a -','active export','export active','a export','kwh out','export']);
+  const idxRPlus = findColumnIndex(headers, ['r+','r +','reactive import','import reactive','r import']);
+  const idxRMinus = findColumnIndex(headers, ['r-','r -','reactive export','export reactive','r export']);
+  const idxStatus = findColumnIndex(headers, ['status','smer','direction','state']);
+
+  const start = (rows[0] && typeof rows[0][0] === 'string' && rows[0][0].toLowerCase().includes('time')) ? 1 : 0;
+
+  return rows.slice(start).filter(r => r && r.length >= 3 && r[0] != null).map(r => {
+    const row = Array.isArray(r) ? r : [];
+    const t = parseTimeST402D(row[idxTime >= 0 ? idxTime : 0]);
+    const valAPlus = parseNumericCell(row[idxAPlus >= 0 ? idxAPlus : 2]);
+    const valAMinus = parseNumericCell(row[idxAMinus >= 0 ? idxAMinus : 3]);
+    const valRPlus = parseNumericCell(row[idxRPlus >= 0 ? idxRPlus : 4]);
+    const valRMinus = parseNumericCell(row[idxRMinus >= 0 ? idxRMinus : 5]);
+    const status = idxStatus >= 0 ? String(row[idxStatus] ?? '').trim() : '';
+    const power_W = Math.abs(valAPlus > 0 ? valAPlus : valAMinus > 0 ? valAMinus : (valAPlus || valAMinus || 0));
+
+    if (!t || (power_W === 0 && !status && valRPlus === 0 && valRMinus === 0)) return null;
+
+    return {
+      time: t,
+      power_W: power_W,
+      net_W: valAPlus - valAMinus,
+      active_import: valAPlus,
+      active_export: valAMinus,
+      reactive_import: valRPlus,
+      reactive_export: valRMinus,
+      status: status || (valAMinus > 0 ? 'izvoz' : 'uvoz'),
+      export_W: valAMinus,
+      reactive_import_total: valRPlus,
+      reactive_export_total: valRMinus
+    };
+  }).filter(Boolean);
+}
+function parseTimeST402D(v){
+  if(v instanceof Date&&!isNaN(v)) return v;
+  if(typeof v==='string'){
+    const m=v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if(m) return new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0));
+    const d=new Date(v); if(!isNaN(d)) return d;
+  }
+  return null;
+}
+
+/* ── DATE UTILITIES ── */
+const DN = ['Nedjelja','Ponedjeljak','Utorak','Srijeda','Četvrtak','Petak','Subota'];
+function fd(d){ if(!d) return '–'; return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`; }
+function fdk(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function ft(d){ return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function pad(n){ return String(n).padStart(2,'0'); }
+function k2d(k){ const[y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); }
+function r2(n){ return Math.round(n*100)/100; }
+function r3(n){ return Math.round(n*1000)/1000; }
+function fmtNum(n){ return n.toLocaleString('sr-Latn',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+/* ── NN TARIFA (direktno mjerenje na niskom naponu) – kopirano iz proracun/index.html ── */
+const VAT_RATE = 0.21;
+const NN_TARIFF = {
+  activeVT: 0.052424, activeNT: 0.026212,
+  capacityVT: 0.039178, capacityNT: 0.019589,
+  lossesVT: 0.01913, lossesNT: 0.009565,
+  oieThreshold: 300, oieAboveThreshold: 0.00473
+};
+function tariffRateForHour(h){
+  const isVT = h>=7 && h<23;
+  return isVT
+    ? NN_TARIFF.activeVT + NN_TARIFF.capacityVT + NN_TARIFF.lossesVT
+    : NN_TARIFF.activeNT + NN_TARIFF.capacityNT + NN_TARIFF.lossesNT;
+}
+function estimateCostForData(data){
+  const perDay = {};
+  let totalActive = 0;
+  for(const d of (data||[])){
+    const kWh = (d.power_W||0)*0.25/1000;
+    const rate = tariffRateForHour(d.time.getHours());
+    const key = fdk(d.time);
+    perDay[key] = (perDay[key]||0) + kWh*rate;
+    totalActive += kWh;
+  }
+  let total = Object.values(perDay).reduce((a,b)=>a+b,0);
+  const oieAbove = Math.max(totalActive - NN_TARIFF.oieThreshold, 0) * NN_TARIFF.oieAboveThreshold;
+  total += oieAbove;
+  return { perDay, total, totalWithVat: total*(1+VAT_RATE), totalActive };
+}
+
+function monthValueFromDate(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; }
+function monthBounds(monthValue){
+  const [year, month] = monthValue.split('-').map(Number);
+  const start = new Date(year, month - 1, 1);
+  const end = new Date(year, month, 0);
+  return { start, end, startKey:fdk(start), endKey:fdk(end) };
+}
+function endOfMonthLabel(monthValue){ const b=monthBounds(monthValue); return `${fd(b.start)} – ${fd(b.end)}`; }
+function getAllTimes(){ return [...(raw1||[]), ...(raw2||[])].map(item=>item.time).filter(Boolean); }
+function syncBillingMonthToData(){
+  const allTimes = getAllTimes();
+  if(!allTimes.length) return;
+  const sorted = [...allTimes].sort((a,b)=>a-b);
+  const monthInput = document.getElementById('billingMonth');
+  monthInput.value = monthInput.value || monthValueFromDate(sorted[sorted.length - 1]);
+  monthInput.min = monthValueFromDate(sorted[0]);
+  monthInput.max = monthValueFromDate(sorted[sorted.length - 1]);
+}
+function filterByBillingMonth(data){
+  if(!data||!data.length) return [];
+  if(document.getElementById('chkFullProfile').checked) return data;
+  const monthValue = document.getElementById('billingMonth').value;
+  if(!monthValue) return data;
+  const bounds = monthBounds(monthValue);
+  return data.filter(item=>{
+    const key = fdk(item.time);
+    return key >= bounds.startKey && key <= bounds.endKey;
+  });
+}
+function getActiveData(){
+  const data1 = filterByBillingMonth(raw1);
+  const data2 = filterByBillingMonth(raw2);
+  return {
+    data1,
+    data2,
+    primary: data1.length ? data1 : data2,
+    billingMonth: document.getElementById('billingMonth').value
+  };
+}
+function getCoverageLabel(data){
+  if(!data||!data.length) return 'nema podataka';
+  const dates = data.map(item=>item.time).sort((a,b)=>a-b);
+  return `${fd(dates[0])} – ${fd(dates[dates.length - 1])}`;
+}
+function getViewScopeLabel(){
+  if(document.getElementById('chkFullProfile').checked) return 'cijeli profil';
+  const monthValue = document.getElementById('billingMonth').value;
+  return monthValue ? endOfMonthLabel(monthValue) : 'obračunski mjesec nije izabran';
+}
+function updateActionButtons(){
+  const hasData = !!(raw1 || raw2);
+  const launchBtn = document.getElementById('btnLaunchReport');
+  const saveBtn = document.getElementById('btnSaveProfile');
+  if(launchBtn) launchBtn.disabled = !hasData;
+  if(saveBtn) saveBtn.disabled = !hasData;
+}
+function updateProfileSummary(){
+  const chunks = [];
+  if(FILE_META[1]) chunks.push(`<div><strong>Fajl 1:</strong> ${FILE_META[1].name} <span class="text-muted">(${FILE_META[1].records} mjerenja, ${formatLabel(FILE_META[1].format)})</span></div>`);
+  if(FILE_META[2]) chunks.push(`<div><strong>Fajl 2:</strong> ${FILE_META[2].name} <span class="text-muted">(${FILE_META[2].records} mjerenja, ${formatLabel(FILE_META[2].format)})</span></div>`);
+  if(!chunks.length){
+    document.getElementById('profileSummary').innerHTML = 'Nema učitanih podataka.';
+    return;
+  }
+  const monthValue = document.getElementById('billingMonth').value;
+  const period = monthValue ? endOfMonthLabel(monthValue) : 'nije definisan';
+  chunks.push(`<div class="mt-2"><strong>Obračun:</strong> ${period}</div>`);
+  chunks.push(`<div><strong>Opseg:</strong> ${getViewScopeLabel()}</div>`);
+  chunks.push(`<div><strong>Drugi fajl:</strong> ${document.getElementById('chkExport').checked ? 'izvoz energije' : 'kontrolni / dodatni uvoz'}</div>`);
+  document.getElementById('profileSummary').innerHTML = chunks.join('');
+}
+function onBillingMonthChange(){
+  updateProfileSummary();
+  if(document.getElementById('reportsSection').classList.contains('d-none')) return;
+  generateReports();
+}
+function openProfileManager(){
+  if(!profileModal) profileModal = new bootstrap.Modal(document.getElementById('profileModal'));
+  profileModal.show();
+}
+function closeProfileManager(){
+  if(!profileModal) return;
+  profileModal.hide();
+}
+function resetCurrentProfile(){
+  raw1 = null;
+  raw2 = null;
+  raw2IsExport = false;
+  FILE_META[1] = null;
+  FILE_META[2] = null;
+  document.getElementById('chkExport').checked = false;
+  document.getElementById('chkFullProfile').checked = false;
+  document.getElementById('billingMonth').value = '';
+  resetLoadZone(1);
+  resetLoadZone(2);
+  updateProfileSummary();
+  updateActionButtons();
+  document.getElementById('reportsSection').classList.add('d-none');
+}
+function serializeDataset(data){
+  return (data||[]).map(item=>({
+    ...item,
+    time:item.time instanceof Date ? item.time.toISOString() : item.time
+  }));
+}
+function deserializeDataset(data){
+  return (data||[]).map(item=>({ ...item, time:new Date(item.time) }));
+}
+function downloadBlob(fileName, mimeType, content){
+  const blob = new Blob([content], { type:mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+function saveProfileJSON(){
+  if(!(raw1||raw2)) return;
+  const payload = {
+    schemaVersion:'1.0',
+    profileType:'potrosnja-profile',
+    exportedAt:new Date().toISOString(),
+    billingMonth:document.getElementById('billingMonth').value || null,
+    settings:{ raw2IsExport:document.getElementById('chkExport').checked, fullProfile:document.getElementById('chkFullProfile').checked },
+    files:{ formatA:FILE_META[1], formatB:FILE_META[2] },
+    datasets:{ formatA:serializeDataset(raw1), formatB:serializeDataset(raw2) }
+  };
+  const monthKey = document.getElementById('billingMonth').value || 'profil';
+  downloadBlob(`profil-potrosnje-${monthKey}.json`, 'application/json;charset=utf-8', JSON.stringify(payload, null, 2));
+}
+function loadProfile(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{
+      const profile = JSON.parse(ev.target.result);
+      raw1 = profile.datasets?.formatA ? deserializeDataset(profile.datasets.formatA) : null;
+      raw2 = profile.datasets?.formatB ? deserializeDataset(profile.datasets.formatB) : null;
+      FILE_META[1] = profile.files?.formatA || null;
+      FILE_META[2] = profile.files?.formatB || null;
+      raw2IsExport = !!profile.settings?.raw2IsExport;
+      document.getElementById('chkExport').checked = raw2IsExport;
+      document.getElementById('chkFullProfile').checked = !!profile.settings?.fullProfile;
+      resetLoadZone(1);
+      resetLoadZone(2);
+      if(raw1) markLoaded(1, FILE_META[1]?.name || 'profil-format-a.json', raw1);
+      if(raw2) markLoaded(2, FILE_META[2]?.name || 'profil-format-b.json', raw2);
+      syncBillingMonthToData();
+      if(profile.billingMonth) document.getElementById('billingMonth').value = profile.billingMonth;
+      updateProfileSummary();
+      updateActionButtons();
+      event.target.value = '';
+      alert('Profil je uspješno učitan.');
+    } catch(err){
+      alert('JSON profil nije validan: ' + err.message);
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+/* ── DATA AGGREGATION ── */
+function dailyStats(data){
+  const m={};
+  for(const d of data){
+    const k=fdk(d.time);
+    if(!m[k]) m[k]=[];
+    m[k].push(d);
+  }
+  const res={};
+  for(const[k,pts] of Object.entries(m)){
+    const pw=pts.map(p=>p.power_W);
+    const mx=Math.max(...pw), pidx=pw.indexOf(mx);
+    res[k]={
+      energy_kWh: pw.reduce((a,b)=>a+b,0)*0.25/1000,
+      peak_kW:    mx/1000,
+      avg_kW:     pw.reduce((a,b)=>a+b,0)/pw.length/1000,
+      min_kW:     Math.min(...pw)/1000,
+      count:      pw.length,
+      peakTime:   ft(pts[pidx].time),
+      pts
+    };
+  }
+  return res;
+}
+
+function hourlyProfile(data, useSigned){
+  const h=Array.from({length:24},()=>[]);
+  for(const d of data){
+    const val = (useSigned && d.net_W!==undefined) ? d.net_W : d.power_W;
+    h[d.time.getHours()].push(val);
+  }
+  return h.map(v=>v.length?r3(v.reduce((a,b)=>a+b,0)/v.length/1000):0);
+}
+
+function periodBreakdown(data){
+  const p={Jutro:0,Popodne:0,Veče:0,Noć:0};
+  for(const d of data){
+    const hh=d.time.getHours(), e=d.power_W*0.25/1000;
+    if(hh>=6&&hh<12) p.Jutro+=e;
+    else if(hh>=12&&hh<18) p.Popodne+=e;
+    else if(hh>=18&&hh<22) p.Veče+=e;
+    else p.Noć+=e;
+  }
+  return p;
+}
+
+function dayData(data, key){
+  if(!data) return [];
+  return data.filter(d=>fdk(d.time)===key).sort((a,b)=>a.time-b.time);
+}
+
+/* ── CHART HELPER ── */
+function killChart(id){ if(CH[id]){CH[id].destroy();delete CH[id];} }
+
+/* ═══ GENERATE REPORTS ═══ */
+function generateReports(){
+  const active = getActiveData();
+  if(!active.primary.length){
+    alert('Za izabrani obračunski mjesec nema podataka. Promijenite mjesec ili učitajte drugi profil.');
+    openProfileManager();
+    return;
+  }
+
+  document.getElementById('reportsSection').classList.remove('d-none');
+
+  // Show compare tab only if both loaded
+  raw2IsExport = document.getElementById('chkExport').checked;
+  document.getElementById('tbtn-compare').style.display = active.data1.length && active.data2.length ? '' : 'none';
+
+  // Source options for profile tab
+  const sel=document.getElementById('profSrc');
+  sel.options[0].disabled=!active.data1.length;
+  sel.options[1].disabled=!active.data2.length;
+  sel.value=active.data1.length?'1':'2';
+
+  // Global date range for pickers
+  const allDates=[...active.data1,...active.data2].map(d=>fdk(d.time));
+  const minK=[...new Set(allDates)].sort()[0];
+  const maxK=[...new Set(allDates)].sort().pop();
+  ['profDate','cmpDate'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.min=minK; el.max=maxK; el.value=maxK;
+  });
+  ['profStart','profEnd'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.min=minK, el.max=maxK;
+  });
+  if(document.getElementById('profStart')) document.getElementById('profStart').value = minK;
+  if(document.getElementById('profEnd')) document.getElementById('profEnd').value = maxK;
+
+  renderMonthly();
+  renderProfile();
+  if(active.data1.length&&active.data2.length) renderComparison();
+
+  document.getElementById('billingMonthLabel').textContent = `Obračunski mjesec: ${endOfMonthLabel(active.billingMonth)}`;
+  document.getElementById('billingCoverageLabel').textContent = `Pokriće podataka: ${getCoverageLabel(active.primary)}`;
+  document.getElementById('viewScopeLabel').textContent = `Prikaz: ${getViewScopeLabel()}`;
+
+  renderReportPackage(active);
+
+  closeProfileManager();
+
+  document.getElementById('reportsSection').scrollIntoView({behavior:'smooth'});
+}
+
+function renderReportPackage(active){
+  const allSourceCount = (raw1?.length || 0) + (raw2?.length || 0);
+  const filteredCount = active.data1.length + active.data2.length;
+  document.getElementById('packageSummary').innerHTML = `
+    <div class="fw-semibold mb-2">Aktivni paket</div>
+    <div><strong>Obračun:</strong> ${endOfMonthLabel(active.billingMonth)}</div>
+    <div><strong>Opseg prikaza:</strong> ${getViewScopeLabel()}</div>
+    <div><strong>Zapisi u analizi:</strong> ${filteredCount.toLocaleString('sr-Latn')}</div>
+    <div><strong>Ukupno učitanih zapisa:</strong> ${allSourceCount.toLocaleString('sr-Latn')}</div>
+  `;
+  document.getElementById('sourceSummary').innerHTML = `
+    <div class="fw-semibold mb-2">Izvori podataka</div>
+    <div><strong>Fajl 1:</strong> ${FILE_META[1]?.name || 'nije učitan'}</div>
+    <div><strong>Fajl 2:</strong> ${FILE_META[2]?.name || 'nije učitan'}</div>
+    <div><strong>Pokriće fajla 1:</strong> ${FILE_META[1]?.coverage || 'nema podataka'}</div>
+    <div><strong>Pokriće fajla 2:</strong> ${FILE_META[2]?.coverage || 'nema podataka'}</div>
+  `;
+  document.getElementById('scopeSummary').innerHTML = `
+    <div class="fw-semibold mb-2">Kontrola izvoza</div>
+    <div><strong>Primarni prikaz:</strong> ${active.data1.length ? 'Fajl 1' : 'Fajl 2'}</div>
+    <div><strong>Raspon aktivnog prikaza:</strong> ${getCoverageLabel(active.primary)}</div>
+    <div><strong>Mod pregleda:</strong> ${document.getElementById('chkFullProfile').checked ? 'kompletan učitani profil' : 'obračunski mjesec'}</div>
+    <div><strong>Status drugog fajla:</strong> ${raw2IsExport ? 'tretira se kao izvoz' : 'tretira se kao potrošnja / kontrola'}</div>
+  `;
+}
+
+/* ═══ MONTHLY REPORT ═══ */
+function renderMonthly(){
+  const { data1, data2, primary, billingMonth } = getActiveData();
+  const ds = dailyStats(primary);
+  const days = Object.keys(ds).sort();
+  const billing = monthBounds(billingMonth);
+
+  // KPIs
+  const totalE = Object.values(ds).reduce((s,d)=>s+d.energy_kWh,0);
+  const allPeakK = days.reduce((mx,k)=>ds[k].peak_kW>ds[mx].peak_kW?k:mx, days[0]);
+  const avgD = totalE/days.length;
+  const dMin = k2d(days[0]), dMax = k2d(days[days.length-1]);
+  const costInfo = estimateCostForData(primary);
+  const estDayCost = costInfo.totalWithVat / days.length;
+  const estPeriodCost = costInfo.totalWithVat;
+
+  document.getElementById('k-total').textContent = fmtNum(totalE)+' kWh';
+  document.getElementById('k-total-sub').textContent = `za ${days.length} dana`;
+  document.getElementById('k-peak').textContent = r2(ds[allPeakK].peak_kW)+' kW';
+  document.getElementById('k-peak-sub').textContent = fd(k2d(allPeakK))+' u '+ds[allPeakK].peakTime+'h';
+  document.getElementById('k-daily').textContent = fmtNum(avgD)+' kWh';
+  document.getElementById('k-days').textContent = days.length;
+  document.getElementById('k-billing').textContent = `Obračunski period: ${fd(billing.start)} – ${fd(billing.end)}`;
+  document.getElementById('k-range').textContent = `Pokriće mjerenja: ${fd(dMin)} – ${fd(dMax)}`;
+  document.getElementById('dailyCostEstimate').textContent = `${fmtNum(estDayCost)} EUR/dan`;
+  document.getElementById('periodCostEstimate').textContent = `za cijeli period: ${fmtNum(estPeriodCost)} EUR`;
+
+  buildInsights(primary, ds, totalE, avgD);
+  buildDailyChart(days, data1, data2);
+  buildHourlyChart(data1, data2);
+  buildPeriodChart(primary);
+  if(!raw2IsExport && data2&&data2[0]&&data2[0].reactive_import!==undefined) buildPFSection(data2);
+  else document.getElementById('pfSection').classList.add('d-none');
+  buildDailyTable(days, data1, data2, costInfo);
+}
+
+function buildInsights(data, ds, total, avgD){
+  const ins=[];
+  const bd=periodBreakdown(data);
+  const nightP=bd.Noć/total*100;
+  const evenP=bd.Veče/total*100;
+  const days=Object.keys(ds).sort();
+
+  if(avgD>15)
+    ins.push({t:'warn',m:`⚡ Prosječna dnevna potrošnja <strong>${fmtNum(avgD)} kWh/dan</strong> je iznad tipičnog domaćinstva. Preporučujemo energetski audit.`});
+  else if(avgD<2)
+    ins.push({t:'ok',m:`✅ Prosječna dnevna potrošnja <strong>${fmtNum(avgD)} kWh/dan</strong> je niska – odlična energetska efikasnost!`});
+
+  if(nightP>35)
+    ins.push({t:'ok',m:`🌙 <strong>${r2(nightP)}%</strong> energije trošite noću (22h–6h). Razmotrite noćni tarif ako ga nemate – može smanjiti račun.`});
+
+  if(evenP>40)
+    ins.push({t:'',m:`🌆 Večernji period (18h–22h) čini <strong>${r2(evenP)}%</strong> vaše potrošnje – tipičan obrazac domaćinstva.`});
+
+  // Weekend vs weekday
+  const wknd=days.filter(d=>{const wd=k2d(d).getDay();return wd===0||wd===6;});
+  const wkdy=days.filter(d=>{const wd=k2d(d).getDay();return wd!==0&&wd!==6;});
+  if(wknd.length>1&&wkdy.length>1){
+    const weAvg=wknd.reduce((s,d)=>s+ds[d].energy_kWh,0)/wknd.length;
+    const wdAvg=wkdy.reduce((s,d)=>s+ds[d].energy_kWh,0)/wkdy.length;
+    if(weAvg>wdAvg*1.25)
+      ins.push({t:'',m:`📅 Vikendom trošite u prosjeku <strong>${fmtNum(weAvg)} kWh/dan</strong> – značajno više nego radnim danom (${fmtNum(wdAvg)} kWh). Dom se više koristi vikendom.`});
+  }
+
+  // High reactive (PF)
+  if(!raw2IsExport){
+    const pfData = filterByBillingMonth(raw2).filter(d=>typeof d.reactive_import==='number');
+    const validPF=pfData.filter(d=>d.power_W>10);
+    const avgPF=validPF.length ? validPF.map(d=>{const ap=Math.sqrt(d.power_W**2+d.reactive_import**2);return ap>0?d.power_W/ap:1;}).reduce((a,b)=>a+b,0)/validPF.length : 1;
+    if(avgPF<0.85)
+      ins.push({t:'danger',m:`⚠️ Faktor snage po Sistemu 2 iznosi <strong>${avgPF.toFixed(2)}</strong> – veoma nizak! Visoka reaktivna snaga povećava troškove. Preporučujemo instalaciju kondenzatorske baterije.`});
+    else if(avgPF<0.92)
+      ins.push({t:'warn',m:`⚠️ Faktor snage <strong>${avgPF.toFixed(2)}</strong> je ispod preporučene vrijednosti 0.92. Razmotrite kompenzaciju reaktivne energije.`});
+  }
+
+  document.getElementById('insightBox').innerHTML =
+    ins.map(i=>`<div class="insight ${i.t}">${i.m}</div>`).join('');
+}
+
+function buildDailyChart(days, data1, data2){
+  killChart('daily');
+  const ctx=document.getElementById('cDaily').getContext('2d');
+  const lbl=days.map(d=>fd(k2d(d)));
+  const ds1=data1.length?dailyStats(data1):{};
+  const ds2=data2.length?dailyStats(data2):{};
+  const sets=[];
+  if(data1.length) sets.push({label:'Format A – EPCG (uvoz)',data:days.map(d=>r2(ds1[d]?.energy_kWh??null)),
+    backgroundColor:'rgba(21,101,192,.72)',borderColor:'#1565c0',borderWidth:1,borderRadius:4});
+  if(data2.length) sets.push({label: raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D',
+    data:days.map(d=>r2(ds2[d]?.energy_kWh??null)),
+    backgroundColor:'rgba(191,54,12,.68)',borderColor:'#bf360c',borderWidth:1,borderRadius:4});
+  CH['daily']=new Chart(ctx,{
+    type:'bar',data:{labels:lbl,datasets:sets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:sets.length>1},
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y} kWh`}}},
+      scales:{x:{ticks:{maxRotation:45,font:{size:9}},grid:{display:false}},
+              y:{title:{display:true,text:'kWh'},beginAtZero:true}}}
+  });
+}
+
+function buildHourlyChart(data1, data2){
+  killChart('hourly');
+  const ctx=document.getElementById('cHourly').getContext('2d');
+  const lbl=Array.from({length:24},(_,h)=>`${pad(h)}:00`);
+  const sets=[];
+  if(data1.length){const hp=hourlyProfile(data1);sets.push({label:'Format A – EPCG (uvoz)',data:hp,
+    borderColor:'#1565c0',backgroundColor:'rgba(21,101,192,.08)',fill:true,tension:.4,pointRadius:2});}
+  if(data2.length){
+    const hasNet = !raw2IsExport && data2.some(d=>d.net_W!==undefined);
+    const hp=hourlyProfile(data2, hasNet);
+    sets.push({
+      label: raw2IsExport ? 'Format A – EPCG (izvoz)' : (hasNet ? 'Format B – ST402D (+ uvoz / – izvoz)' : 'Format B – ST402D'),
+      data:hp,borderColor:'#bf360c',backgroundColor:'rgba(191,54,12,.07)',
+      fill:true,tension:.4,pointRadius:2,borderDash:[4,2]});
+  }
+  CH['hourly']=new Chart(ctx,{
+    type:'line',data:{labels:lbl,datasets:sets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:sets.length>1}},
+      scales:{x:{grid:{color:'#f0f0f0'},ticks:{font:{size:10}}},
+              y:{title:{display:true,text:'kW'},beginAtZero:true}}}
+  });
+}
+
+function buildPeriodChart(data){
+  killChart('period');
+  const ctx=document.getElementById('cPeriod').getContext('2d');
+  const bd=periodBreakdown(data);
+  CH['period']=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels:['Jutro 6–12h','Popodne 12–18h','Veče 18–22h','Noć 22–6h'],
+      datasets:[{data:[r2(bd.Jutro),r2(bd.Popodne),r2(bd.Veče),r2(bd.Noć)],
+        backgroundColor:['#f6a623','#4a90e2','#7b68ee','#2c3e50'],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:12}},
+        tooltip:{callbacks:{label:c=>{const tot=c.dataset.data.reduce((a,b)=>a+b,0);
+          return `${c.label}: ${c.parsed} kWh (${(c.parsed/tot*100).toFixed(1)}%)`;}}}}}
+  });
+}
+
+function buildPFSection(d2){
+  const el=document.getElementById('pfSection');
+  const valid=d2.filter(d=>d.power_W>0);
+  if(!valid.length) return;
+  el.classList.remove('d-none');
+
+  const pfs=valid.map(d=>{const ap=Math.sqrt(d.power_W**2+(d.reactive_import||0)**2);return ap>0?d.power_W/ap:1;});
+  const avg=pfs.reduce((a,b)=>a+b,0)/pfs.length;
+  document.getElementById('pfVal').textContent=avg.toFixed(3);
+
+  const badge=document.getElementById('pfBadge');
+  if(avg>=0.95) badge.innerHTML='<span class="badge bg-success fs-6">Odličan ✓</span><p class="text-muted small mt-1">Efikasno korišćenje energije</p>';
+  else if(avg>=0.85) badge.innerHTML='<span class="badge bg-warning text-dark fs-6">Dobar</span><p class="text-muted small mt-1">Granična vrijednost</p>';
+  else badge.innerHTML='<span class="badge bg-danger fs-6">Nizak !</span><p class="text-muted small mt-1">Preporučuje se kondenzatorska baterija</p>';
+
+  // Daily PF chart
+  killChart('pf');
+  const ds2=dailyStats(d2);
+  const dkeys=Object.keys(ds2).sort();
+  const dpf=dkeys.map(k=>{
+    const pts=dayData(d2,k).filter(d=>d.power_W>0);
+    if(!pts.length) return null;
+    const vals=pts.map(d=>{const ap=Math.sqrt(d.power_W**2+(d.reactive_import||0)**2);return ap>0?d.power_W/ap:1;});
+    return r3(vals.reduce((a,b)=>a+b,0)/vals.length);
+  });
+  const ctx=document.getElementById('cPF').getContext('2d');
+  CH['pf']=new Chart(ctx,{
+    type:'line',
+    data:{labels:dkeys.map(k=>fd(k2d(k))),
+      datasets:[
+        {label:'Dnevni cos\u03C6',data:dpf,borderColor:'#555',backgroundColor:'rgba(85,85,85,.1)',fill:true,tension:.3,pointRadius:3},
+        {label:'Referenca 0.92',data:dkeys.map(()=>0.92),borderColor:'#e53935',borderDash:[5,4],borderWidth:2,pointRadius:0,fill:false}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{min:0,max:1.05,title:{display:true,text:'cos\u03C6'}},x:{ticks:{font:{size:10}}}},
+      plugins:{legend:{display:true,labels:{font:{size:11}}}}}
+  });
+}
+
+function buildDailyTable(days, data1, data2, costInfo){
+  const ds1=data1.length?dailyStats(data1):{};
+  const ds2=data2.length?dailyStats(data2):{};
+  const allD=[...new Set([...Object.keys(ds1),...Object.keys(ds2)])].sort();
+  const avgE=days.reduce((s,k)=>{const d=ds1[k]||ds2[k];return d?s+d.energy_kWh:s;},0)/days.length;
+
+  const rows=allD.map(k=>{
+    const d=ds1[k]||ds2[k];
+    const srcs=[ds1[k]?'EPCG':null,ds2[k]?(raw2IsExport?'EPCG(–A)':'ST402D'):null].filter(Boolean).join(', ');
+    const isWe=k2d(k).getDay()===0||k2d(k).getDay()===6;
+    let lvl,lbl;
+    if(d.energy_kWh>avgE*1.5){lvl='danger';lbl='Visoko';}
+    else if(d.energy_kWh>avgE*1.1){lvl='warning';lbl='Iznad prosjeka';}
+    else if(d.energy_kWh<avgE*0.6){lvl='info';lbl='Nisko';}
+    else{lvl='success';lbl='Normalno';}
+    const dayCost = costInfo && costInfo.perDay[k] !== undefined ? fmtNum(costInfo.perDay[k]*(1+VAT_RATE))+' EUR' : '–';
+    return `<tr${isWe?' class="table-light"':''}>
+      <td class="fw-semibold">${fd(k2d(k))}</td>
+      <td>${DN[k2d(k).getDay()]}</td>
+      <td class="text-end">${r2(d.energy_kWh)}</td>
+      <td class="text-end">${r3(d.peak_kW)}</td>
+      <td class="text-end">${r3(d.avg_kW)}</td>
+      <td class="text-end">${d.count}</td>
+      <td class="text-end">${dayCost}</td>
+      <td><small class="text-muted">${srcs}</small></td>
+      <td><span class="badge bg-${lvl} text-${lvl==='warning'?'dark':''}">${lbl}</span></td>
+    </tr>`;
+  });
+  document.getElementById('tblBody').innerHTML=rows.join('');
+}
+
+/* ═══ PROFILE TAB ═══ */
+function getProfileRangeData(data, key, rangeValue, customRange){
+  const hasNet = (data||[]).some(d => d.net_W !== undefined);
+
+  if (rangeValue === 'day') {
+    const selectedDate = k2d(key);
+    const pts = dayData(data, key);
+    const values = pts.map(d => r3((d.power_W || 0) / 1000));
+    const netValues = pts.map(d => r3((hasNet ? (d.net_W ?? d.power_W) : d.power_W) / 1000));
+    return { labels: pts.map(d => ft(d.time)), values, netValues, points: pts, slotLabel: fd(selectedDate) };
+  }
+
+  let start, end;
+  if (rangeValue === 'custom' && customRange && customRange.start && customRange.end) {
+    start = new Date(customRange.start); start.setHours(0, 0, 0, 0);
+    end = new Date(customRange.end); end.setHours(23, 59, 59, 999);
+  } else {
+    const selectedDate = k2d(key);
+    const days = Number(rangeValue) || 7;
+    start = new Date(selectedDate);
+    start.setDate(selectedDate.getDate() - (days - 1));
+    start.setHours(0, 0, 0, 0);
+    end = new Date(selectedDate);
+    end.setHours(23, 59, 59, 999);
+  }
+
+  const filtered = (data || []).filter(d => d.time >= start && d.time <= end).sort((a, b) => a.time - b.time);
+  const slots = Array.from({ length: 96 }, () => []);
+
+  filtered.forEach(d => {
+    const slotIndex = Math.floor((d.time.getHours() * 60 + d.time.getMinutes()) / 15);
+    if (slotIndex >= 0 && slotIndex < 96) slots[slotIndex].push(d);
+  });
+
+  const labels = Array.from({ length: 96 }, (_, idx) => {
+    const totalMinutes = idx * 15;
+    const hh = Math.floor(totalMinutes / 60);
+    const mm = totalMinutes % 60;
+    return `${pad(hh)}:${pad(mm)}`;
+  });
+
+  const values = slots.map(arr => {
+    if (!arr.length) return 0;
+    return r3(arr.reduce((sum, item) => sum + (item.power_W || 0), 0) / arr.length / 1000);
+  });
+  const netValues = slots.map(arr => {
+    if (!arr.length) return 0;
+    return r3(arr.reduce((sum, item) => sum + (hasNet ? (item.net_W ?? item.power_W) : item.power_W), 0) / arr.length / 1000);
+  });
+  const statusSlot = slots.map(arr => arr.length ? (arr.find(item => item.status)?.status || '—') : '—');
+
+  return { labels, values, netValues, statusSlot, points: filtered, slotLabel: `${fd(start)} – ${fd(end)}` };
+}
+
+function renderProfile(){
+  const sn = +document.getElementById('profSrc').value;
+  const { data1, data2 } = getActiveData();
+  const data = sn === 1 ? data1 : data2;
+  if (!data || !data.length) return;
+
+  const key = document.getElementById('profDate').value;
+  const range = document.getElementById('profRange').value;
+  const customRange = { start: document.getElementById('profStart')?.value, end: document.getElementById('profEnd')?.value };
+  const profileData = getProfileRangeData(data, key, range, customRange);
+  const pts = profileData.points;
+  const vals = profileData.values;
+  const hasNet = sn === 2 && !raw2IsExport && data.some(d => d.net_W !== undefined);
+  const chartVals = hasNet ? profileData.netValues : vals;
+
+  if (!vals.length || !pts.length) {
+    killChart('profile');
+    document.getElementById('profTbl').innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Nema podataka za ovaj period u odabranom sistemu.</td></tr>';
+    ['d-total','d-peak','d-min','d-lf'].forEach(id => document.getElementById(id).textContent = '–');
+    return;
+  }
+
+  const peak = Math.max(...vals), peakI = vals.indexOf(peak);
+  const minV = Math.min(...vals), avgV = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const totalE = r2(vals.reduce((a, b) => a + b, 0) * 0.25);
+  const lf = r2(peak > 0 ? (avgV / peak) * 100 : 0);
+
+  document.getElementById('d-total').textContent = totalE + ' kWh';
+  document.getElementById('d-peak').textContent = r3(peak) + ' kW';
+  document.getElementById('d-ptime').textContent = range === 'day' ? ft(pts[peakI].time) : profileData.labels[peakI];
+  document.getElementById('d-min').textContent = r3(minV) + ' kW';
+  document.getElementById('d-lf').textContent = lf + '%';
+
+  killChart('profile');
+  const clr = sn === 1 ? '#1565c0' : '#bf360c';
+  const srcLabel = sn === 1 ? 'EPCG (uvoz)' : (raw2IsExport ? 'EPCG (izvoz)' : 'ST402D');
+  const ctx = document.getElementById('cProfile').getContext('2d');
+
+  CH['profile'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: profileData.labels,
+      datasets: [{
+        label: `Snaga (kW) · ${profileData.slotLabel} · ${srcLabel}${hasNet ? ' (+ uvoz / – izvoz)' : ''}`,
+        data: chartVals,
+        borderColor: clr,
+        backgroundColor: clr.replace(')', ',0.07)').replace('rgb', 'rgba'),
+        fill: true,
+        tension: 0.2,
+        pointRadius: 1,
+        pointHoverRadius: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: c => 'Interval: ' + c[0].label,
+            label: c => `Snaga: ${c.parsed.y} kW   Energija: ${r3(c.parsed.y * 0.25)} kWh`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 25, font: { size: 10 } }, grid: { color: '#f0f0f0' } },
+        y: { title: { display: true, text: 'kW' }, beginAtZero: true }
+      }
+    }
+  });
+
+  const isDay = range === 'day';
+  const rowsSource = isDay ? pts : profileData.labels.map((label, idx) => ({
+    time: label,
+    power_W: vals[idx] * 1000,
+    status: profileData.statusSlot ? profileData.statusSlot[idx] : '—'
+  }));
+  const tableRows = rowsSource.map((d, idx) => {
+    const pwr = r3((d.power_W || 0) / 1000);
+    const en = r3((d.power_W || 0) * 0.25 / 1000);
+    const pct = peak > 0 ? (((d.power_W || 0) / 1000) / peak) * 100 : 0;
+    const fc = pct > 80 ? '#dc3545' : pct > 60 ? '#fd7e14' : pct > 40 ? '#ffc107' : '#198754';
+    const status = d.status || '—';
+    const netVal = hasNet ? chartVals[idx] : null;
+    const dirBadge = netVal !== null
+      ? (netVal < -0.01 ? '<span class="badge bg-danger ms-1">Izvoz</span>' : '<span class="badge bg-primary ms-1">Uvoz</span>')
+      : '';
+    return `<tr>
+      <td class="fw-semibold">${isDay ? ft(pts[idx].time) : d.time}</td>
+      <td class="text-end">${pwr}</td>
+      <td class="text-end">${en}</td>
+      <td style="min-width:120px">
+        <div class="mbar"><div class="mbar-fill" style="width:${Math.max(1, pct)}%;background:${fc}"></div></div>
+      </td>
+      <td>${status}${dirBadge}</td>
+    </tr>`;
+  });
+
+  document.getElementById('profTbl').innerHTML = tableRows.join('');
+}
+
+function onProfileRangeChange(){
+  const range = document.getElementById('profRange').value;
+  const wrap = document.getElementById('profCustomRange');
+  if (range === 'custom') {
+    wrap.classList.remove('d-none');
+    wrap.classList.add('d-flex');
+    const startEl = document.getElementById('profStart'), endEl = document.getElementById('profEnd');
+    if (!startEl.value || !endEl.value) {
+      const sn = +document.getElementById('profSrc').value;
+      const { data1, data2 } = getActiveData();
+      const data = sn === 1 ? data1 : data2;
+      const dates = (data || []).map(d => fdk(d.time)).sort();
+      if (dates.length) { startEl.value = dates[0]; endEl.value = dates[dates.length - 1]; }
+    }
+  } else {
+    wrap.classList.remove('d-flex');
+    wrap.classList.add('d-none');
+  }
+  renderProfile();
+}
+
+function shiftProfileDay(delta){
+  const inp=document.getElementById('profDate');
+  const d=new Date(inp.value); d.setDate(d.getDate()+delta);
+  const k=fdk(d);
+  if(k>=inp.min&&k<=inp.max){ inp.value=k; renderProfile(); }
+}
+
+/* ═══ COMPARISON TAB ═══ */
+function renderComparison(){
+  const { data1, data2 } = getActiveData();
+  if(!data1.length||!data2.length) return;
+  const key=document.getElementById('cmpDate').value;
+  const p1=dayData(data1,key), p2=dayData(data2,key);
+
+  // Build union time labels
+  const all=new Set([...p1.map(d=>ft(d.time)),...p2.map(d=>ft(d.time))]);
+  const lbl=[...all].sort();
+  const m1={},m2={};
+  p1.forEach(d=>m1[ft(d.time)]=r3(d.power_W/1000));
+  p2.forEach(d=>m2[ft(d.time)]=r3(d.power_W/1000));
+
+  killChart('cmp');
+  const ctx=document.getElementById('cCmp').getContext('2d');
+  CH['cmp']=new Chart(ctx,{
+    type:'line',
+    data:{labels:lbl,datasets:[
+      {label:'Format A – EPCG (uvoz)',data:lbl.map(t=>m1[t]??null),borderColor:'#1565c0',fill:false,tension:.2,pointRadius:1},
+      {label: raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D',
+       data:lbl.map(t=>m2[t]??null),borderColor:'#bf360c',fill:false,tension:.2,pointRadius:1,borderDash:[5,3]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y} kW`}}},
+      scales:{x:{ticks:{maxTicksLimit:25,font:{size:10}}},y:{title:{display:true,text:'kW'},beginAtZero:true}}}
+  });
+
+  buildCmpDailyChart();
+  buildCmpStats();
+}
+
+function buildCmpDailyChart(){
+  const { data1, data2 } = getActiveData();
+  const ds1=dailyStats(data1), ds2=dailyStats(data2);
+  const ov=[...new Set([...Object.keys(ds1),...Object.keys(ds2)])].sort().filter(k=>ds1[k]&&ds2[k]);
+  killChart('cmpD');
+  const ctx=document.getElementById('cCmpDaily').getContext('2d');
+  CH['cmpD']=new Chart(ctx,{
+    type:'bar',
+    data:{labels:ov.map(k=>fd(k2d(k))),datasets:[
+      {label:'Format A – EPCG (uvoz)',data:ov.map(k=>r2(ds1[k].energy_kWh)),backgroundColor:'rgba(21,101,192,.72)',borderRadius:4},
+      {label: raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D',
+       data:ov.map(k=>r2(ds2[k].energy_kWh)),backgroundColor:'rgba(191,54,12,.68)',borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{ticks:{maxRotation:45,font:{size:9}}},y:{title:{display:true,text:'kWh'}}}}
+  });
+}
+
+function buildCmpStats(){
+  const { data1, data2 } = getActiveData();
+  const ds1=dailyStats(data1), ds2=dailyStats(data2);
+  const ov=Object.keys(ds1).filter(k=>ds2[k]);
+  if(!ov.length){
+    document.getElementById('cmpStats').innerHTML='<p class="text-muted">Nema preklapajućeg perioda.</p>';
+    return;
+  }
+  const t1=ov.reduce((s,k)=>s+ds1[k].energy_kWh,0);
+  const t2=ov.reduce((s,k)=>s+ds2[k].energy_kWh,0);
+  const diff=t1-t2, diffP=t2>0?diff/t2*100:0;
+  const mae=ov.reduce((s,k)=>s+Math.abs(ds1[k].energy_kWh-ds2[k].energy_kWh),0)/ov.length;
+  const absP=Math.abs(diffP);
+  const lbl2 = raw2IsExport ? 'Format A – EPCG (izvoz)' : 'Format B – ST402D';
+  const verdict = raw2IsExport
+    ? `<span class="badge bg-info">Bilans uvoz/izvoz: ${fmtNum(t1-t2)} kWh neto</span>`
+    : absP<2?'<span class="badge bg-success">Odlična podudarnost</span>'
+    : absP<5?'<span class="badge bg-warning text-dark">Dobra podudarnost</span>'
+    : '<span class="badge bg-danger">Značajna razlika – provjeriti!</span>';
+  document.getElementById('cmpStats').innerHTML=`
+    <table class="table table-sm mb-2">
+      <tr><td>Preklapajući period</td><td class="fw-bold">${ov.length} dana</td></tr>
+      <tr><td>Format A – EPCG (uvoz)</td><td class="fw-bold">${fmtNum(t1)} kWh</td></tr>
+      <tr><td>${lbl2}</td><td class="fw-bold">${fmtNum(t2)} kWh</td></tr>
+      ${raw2IsExport
+        ? `<tr><td>Neto potrošnja</td><td class="fw-bold text-primary">${fmtNum(t1-t2)} kWh</td></tr>`
+        : `<tr><td>Razlika</td><td class="fw-bold ${absP>5?'text-danger':'text-success'}">${fmtNum(diff)} kWh (${r2(diffP)}%)</td></tr>`}
+      <tr><td>${raw2IsExport?'Srednji neto/dan':'Srednja greška/dan'}</td><td>${r3(mae)} kWh</td></tr>
+      <tr><td>Ocjena</td><td>${verdict}</td></tr>
+    </table>
+    <small class="text-muted">${raw2IsExport
+      ? 'Neto = uvoz − izvoz. Negativan bilans = više ste predali nego uzeli (npr. solarni paneli).'
+      : 'Razlika &lt;2% normalna tolerancija mjerenja. Razlika &gt;5% može ukazivati na grešku uređaja.'}</small>
+  `;
+}
+
+function shiftCompareDay(delta){
+  const inp=document.getElementById('cmpDate');
+  const d=new Date(inp.value); d.setDate(d.getDate()+delta);
+  inp.value=fdk(d); renderComparison();
+}
+
+/* ═══ TAB SWITCHING ═══ */
+function showTab(id, btn){
+  ['monthly','profile','compare'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.add('d-none');
+    document.getElementById('tbtn-'+t).classList.remove('active');
+  });
+  document.getElementById('tab-'+id).classList.remove('d-none');
+  if(btn) btn.classList.add('active');
+  if(id==='profile') renderProfile();
+  if(id==='compare'){
+    // Set compare date to first overlap if not set
+    if(!document.getElementById('cmpDate').value||document.getElementById('cmpDate').value===''){
+      const { data1, data2 } = getActiveData();
+      const ds1=data1.length?dailyStats(data1):{};
+      const ds2=data2.length?dailyStats(data2):{};
+      const ov=Object.keys(ds1).filter(k=>ds2[k]).sort();
+      if(ov.length) document.getElementById('cmpDate').value=ov[ov.length-1];
+    }
+    renderComparison();
+  }
+}
+
+function buildExportPayload(){
+  const { data1, data2, primary, billingMonth } = getActiveData();
+  const primaryStats = dailyStats(primary);
+  const days = Object.keys(primaryStats).sort();
+  if(!days.length) return null;
+  const totalEnergy = Object.values(primaryStats).reduce((sum, item)=>sum + item.energy_kWh, 0);
+  const peakKey = days.reduce((maxKey, key)=>primaryStats[key].peak_kW > primaryStats[maxKey].peak_kW ? key : maxKey, days[0]);
+  return {
+    schemaVersion:'1.0',
+    exportedAt:new Date().toISOString(),
+    billingMonth,
+    billingPeriod:endOfMonthLabel(billingMonth),
+    viewScope:getViewScopeLabel(),
+    dataCoverage:getCoverageLabel(primary),
+    settings:{ raw2IsExport },
+    summary:{
+      totalEnergy_kWh:r2(totalEnergy),
+      avgDaily_kWh:r2(totalEnergy / days.length),
+      peakPower_kW:r3(primaryStats[peakKey].peak_kW),
+      peakAt:`${fd(k2d(peakKey))} ${primaryStats[peakKey].peakTime}`,
+      measuredDays:days.length
+    },
+    sources:{
+      formatA:FILE_META[1],
+      formatB:FILE_META[2]
+    },
+    datasets:{
+      formatA:data1.map(item=>({ time:item.time.toISOString(), power_W:item.power_W, energy_Wh:item.energy_Wh ?? null })),
+      formatB:data2.map(item=>({
+        time:item.time.toISOString(),
+        power_W:item.power_W,
+        export_W:item.export_W ?? null,
+        reactive_import:item.reactive_import ?? null,
+        reactive_export:item.reactive_export ?? null
+      }))
+    },
+    daily:days.map(key=>({
+      date:key,
+      dayName:DN[k2d(key).getDay()],
+      energy_kWh:r2(primaryStats[key].energy_kWh),
+      peak_kW:r3(primaryStats[key].peak_kW),
+      avg_kW:r3(primaryStats[key].avg_kW),
+      count:primaryStats[key].count
+    })),
+    hourlyProfile_kW:hourlyProfile(primary).map(value=>r3(value))
+  };
+}
+
+function exportReportJSON(){
+  const payload = buildExportPayload();
+  if(!payload){
+    alert('Nema podataka za izvoz.');
+    return;
+  }
+  downloadBlob(`izvjestaj-potrosnje-${payload.billingMonth}.json`, 'application/json;charset=utf-8', JSON.stringify(payload, null, 2));
+}
+
+function exportReportPDF(){
+  const payload = buildExportPayload();
+  if(!payload){
+    alert('Nema podataka za PDF izvoz.');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit:'mm', format:'a4' });
+  let y = 16;
+  const pageHeight = 285;
+
+  const addLine = (text, step = 7, options = {}) => {
+    if(y > pageHeight){
+      pdf.addPage();
+      y = 16;
+    }
+    pdf.text(String(text), options.x || 14, y, options);
+    y += step;
+  };
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(16);
+  addLine('Izvjestaj o potrosnji elektricne energije', 9);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(10);
+  addLine(`Obracunski period: ${payload.billingPeriod}`, 6);
+  addLine(`Pokrice podataka: ${payload.dataCoverage}`, 6);
+  addLine(`Datum izvoza: ${new Date(payload.exportedAt).toLocaleString('sr-Latn')}`, 8);
+
+  pdf.setFont('helvetica', 'bold');
+  addLine('Kljucni pokazatelji', 7);
+  pdf.setFont('helvetica', 'normal');
+  addLine(`Ukupna potrosnja: ${payload.summary.totalEnergy_kWh} kWh`, 6);
+  addLine(`Prosjek po danu: ${payload.summary.avgDaily_kWh} kWh`, 6);
+  addLine(`Vrsna snaga: ${payload.summary.peakPower_kW} kW`, 6);
+  addLine(`Vrijeme vrha: ${payload.summary.peakAt}`, 8);
+
+  pdf.setFont('helvetica', 'bold');
+  addLine('Ulazni izvori', 7);
+  pdf.setFont('helvetica', 'normal');
+  addLine(`Format A: ${payload.sources.formatA?.name || 'nije ucitan'}`, 6);
+  addLine(`Format B: ${payload.sources.formatB?.name || 'nije ucitan'}`, 8);
+
+  pdf.setFont('helvetica', 'bold');
+  addLine('Dnevni pregled', 7);
+  pdf.setFont('helvetica', 'normal');
+  payload.daily.forEach(item => {
+    addLine(`${item.date} | ${item.energy_kWh} kWh | peak ${item.peak_kW} kW | ${item.dayName}`, 5);
+  });
+
+  pdf.save(`izvjestaj-potrosnje-${payload.billingMonth}.pdf`);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  profileModal = new bootstrap.Modal(document.getElementById('profileModal'));
+  updateProfileSummary();
+  updateActionButtons();
+  openProfileManager();
+});
+</script>
+</body>
+</html>
